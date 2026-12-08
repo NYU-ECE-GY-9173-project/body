@@ -6,7 +6,20 @@ The [experiment plan](plan.md) includes the model diagrams, checkpoint initializ
 
 ## Run on NYU HPC
 
-Upload [E0 · Reproduce NTU](E0_reproduce_NTU.ipynb) and [E1 · Fine-tune NTU](E1_finetune_NTU.ipynb) to `/home/hw3961/DCASE2025_TASK1/`. Open a Python notebook session on one A100 and select **Run All**. E0 evaluates the released checkpoint. E1 fine-tunes it on the official 25% training split and scores the final FP16 exports for seeds 17, 29, and 43.
+Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a Python notebook session on one A100, H100, or H200 and select **Run All**. Sections 1 and 2 can also run in a CPU session to prepare the data.
+
+| Notebook | Experiment |
+|---|---|
+| [E0](E0_reproduce_NTU.ipynb) | Score the released NTU checkpoint |
+| [E1](E1_finetune_NTU.ipynb) | Fine-tune the original NTU architecture |
+| [E2](E2_three_window_input.ipynb) | Stack three log-mel windows at the input |
+| [E3](E3_convt_hierarchy.ipynb) | Replace the grouped ConvT pairs with four-lane blocks |
+| [E4](E4_three_windows_and_hierarchy.ipynb) | Combine E2 and E3 |
+| [E5](E5_hierarchy_mean_only.ipynb) | Use E4 with a mean-only head |
+
+E1–E5 default to 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed now, set `SEEDS = (17,)` in each notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
+
+E2 and E3 also offer a three-epoch pilot on held-out training locations. Match the chosen Hann-energy scaling across E2, E4, and E5, and the chosen initial gate weight across E3, E4, and E5. The default final runs use Hann-energy scaling and an initial full-resolution lane weight of 0.97.
 
 | Files | Path |
 |---|---|
@@ -16,10 +29,10 @@ Upload [E0 · Reproduce NTU](E0_reproduce_NTU.ipynb) and [E1 · Fine-tune NTU](E
 | Extracted official split WAVs | `/scratch/hw3961/DCASE2025_TASK1/TAU-urban-acoustic-scenes-2022-mobile-development/audio/` |
 | Temporary features, packages, and resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/` |
 | E0 results | `/home/hw3961/DCASE2025_TASK1/result/E0/` |
-| E1 results and FP16 models | `/home/hw3961/DCASE2025_TASK1/result/E1/`, with one `seed_<N>/` folder per run |
+| E1–E5 results and FP16 models | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/`, with one `seed_<N>/` folder per run |
 
 The first data setup can download about 27.5 GB of [TAU archives](https://zenodo.org/records/6337421). Later runs reuse the ZIPs and existing WAVs. If scratch is cleared, rerun the setup cells to extract the required clips again. Run those cells in a network-enabled HPC session if your GPU session cannot download the sources. [NYU HPC storage](https://services.rt.nyu.edu/docs/hpc/storage/intro_and_data_management/)
 
 ## Results to share for analysis
 
-Send `result/E0/E0_analysis.zip` and `result/E1/E1_analysis.zip` from the permanent project directory. They include per-clip predictions, accuracy and log loss, model complexity, timing, and run settings. E1 also includes per-seed training histories and a summary. The trained weights are saved separately as `result/E1/seed_<N>/model_fp16.pt`.
+Send the `result/<experiment>/<experiment>_analysis.zip` archives for the completed experiments. They include per-clip predictions, accuracy and log loss, model complexity, timing, and run settings. E1–E5 also include per-seed training histories and a summary. Trained weights are saved separately as `result/<experiment>/seed_<N>/model_fp16.pt`. E2 and E3 pilot results are saved under `result/<experiment>/pilots/<setting>/`.
