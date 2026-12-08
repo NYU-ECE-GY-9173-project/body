@@ -1,0 +1,45 @@
+{
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5912647875147875,
+    "29": 0.5973702111202112,
+    "43": 0.5919909682409682
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 153.96958194486797,
+    "29": 152.60793274920434,
+    "43": 152.7344249249436
+  },
+  "cache_build_seconds_this_run": 77.88083930173889,
+  "overall_macro_accuracy": {
+    "mean": 0.5935419889586556,
+    "sample_std": 0.0033351609107264675
+  },
+  "overall_log_loss": {
+    "mean": 1.1416117305265987,
+    "sample_std": 0.006808067848738268
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6113348373754465,
+    "sample_std": 0.0020009412359134394
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0868475608612007,
+    "sample_std": 0.008760866434216214
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.558013468013468,
+    "sample_std": 0.006501107197212432
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.251029435171202,
+    "sample_std": 0.011854730166175314
+  },
+  "e0_macro_accuracy": 0.6036033761033761,
+  "delta_vs_e0_pp": -1.006138714472049
+}
