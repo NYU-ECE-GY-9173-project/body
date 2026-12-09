@@ -1,0 +1,56 @@
+{
+  "experiment": "E8",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "reference_experiments": [
+    "E2",
+    "E4",
+    "E5"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5926466238966239,
+    "29": 0.5977337564837565,
+    "43": 0.5949087724087724
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 154.37449632119387,
+    "29": 154.26721441932023,
+    "43": 154.13934260141104
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA H200",
+    "29": "NVIDIA H200",
+    "43": "NVIDIA H200"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "overall_macro_accuracy": {
+    "mean": 0.5950963842630509,
+    "sample_std": 0.0025487503105769064
+  },
+  "overall_log_loss": {
+    "mean": 1.145896533920599,
+    "sample_std": 0.006516751585497034
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6147595241757678,
+    "sample_std": 0.0006669274249616606
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0868032009057906,
+    "sample_std": 0.002902864851071733
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5558249158249159,
+    "sample_std": 0.006431681523918369
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2639638194794791,
+    "sample_std": 0.01663524840594218
+  }
+}
