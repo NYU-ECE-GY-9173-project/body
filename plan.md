@@ -184,9 +184,9 @@ E4 has **5,526 bytes** and **16,723,236 model MACs** of headroom before front-en
 - **Shared model.** Use the same model for every device. The recording ID is available for grouping results, and the task permits using it to select a model. Run each export in evaluation mode, disable training augmentation, and output ten softmax probabilities per clip in the released class order. Check that scoring one clip alone or in a batch gives the same prediction within numerical tolerance. The three windows of one clip are one input to one model. [Task rules][rules]
 - **Course scores and official scores.** The official evaluation has **12 cities and 11 devices**. D and S7–S10 are grouped under `unknown`, and the scene labels are withheld. Use published official results as context and development-test for the project’s measured results. The released checkpoint is a disclosed initialization for the course. NTU reports using the 25% split and approved MicIRP. The 2025 challenge is closed. Its four-system limit and external pretrained model approval rules apply to official entries. The organizers can provide limited unofficial scoring on request. [Evaluation dataset][eval-data] · [NTU release][ntu] · [External resource rules][resources]
 
-### Small hyperparameter pilots
+### Three-epoch frontend and ConvT pilots
 
-Hold out about 10% of the permitted training split by recording location, keeping all devices from a location together. Use one seed and three epochs per setting. The checkpoint was trained on the official training split, so treat these location scores as tuning evidence and use development-test for the final comparison. The course proposal guide asks for empirical validation of the choices behind both modifications.
+Hold out about 10% of recording locations per scene from the permitted training split, keeping all clips from each location together. Use seed 17 and three epochs per setting. In E2–E4, these pilots use `RECIPE_MODE = "single"` and `PILOT = True`. The checkpoint was trained on the official training split, so treat these location scores as tuning evidence and use development-test for the final comparison. The course proposal guide asks for empirical validation of the choices behind both modifications.
 
 | Modification | Two settings to try | Question |
 |---|---|---|
@@ -201,6 +201,35 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 - **Augmentation.** Use the same frequency masking (maximum width 48 mel bins) and Freq-MixStyle (probability 0.4, Beta parameter 0.3) across E1–E8. Apply the same frequency mask to all three maps of a given example. For Freq-MixStyle, share the pairing and mixing coefficient across windows while computing statistics within each window channel. If using approved MicIRP device impulse responses, apply them at the waveform level with the same policy in every run and disclose them in the report. [NTU training code][train] · [Approved resources][resources]
 - **Metrics.** Compute the mean of the ten per-scene accuracies for overall macro accuracy. Also report multiclass log loss, class-wise accuracy and macro accuracy within the seen-device and S4–S6 groups. Average scores across independently evaluated seeds. Compare paired predictions and seeds, and use a recording-location bootstrap for confidence intervals. A control at 60.35% puts the **+0.5 pp** target at **60.85%**. [DCASE metrics][metrics]
 - **GRU ablation.** Compare **E5 − E4** with the ConvT hierarchy and **E8 − E2** with NTU’s ConvTs. Both pairs use the same three-window input. A positive difference between those two accuracy changes means the GRU-removal penalty was smaller with the ConvT replacement. Check the paired uncertainty and the unseen-device results before drawing that conclusion. Use E6 and E7 to assess the two alternative readouts.
+
+### Training recipe batches for E2–E4
+
+Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. The notebook trains the selected recipes in order on one GPU. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E2 recipes](E2_three_window_input_recipe.ipynb) · [E3 recipes](E3_convt_hierarchy_recipe.ipynb) · [E4 recipes](E4_three_windows_and_hierarchy_recipe.ipynb)
+
+```python
+RECIPE_MODE = "pilot"  # TOD: CHOOSING
+SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
+```
+
+| Mode | Training and scoring | Seeds |
+|---|---|---|
+| `"single"` | Use the individual run settings. Set `PILOT = True` for the three-epoch frontend or ConvT pilot. | `SEEDS` for full training, or 17 for a three-epoch pilot |
+| `"pilot"` | Use the same recording-location holdout for each selected recipe and score its final epoch on that holdout. | 17 |
+| `"final"` | Train the selected recipes on all 34,900 permitted clips and score them on the 29,680 development-test clips. | `SEEDS`, which defaults to 17, 29 and 43 |
+
+| Recipe | Epochs | Peak LR → final LR | `FREQ_MASK` | Freq-MixStyle probability |
+|---|---:|---|---:|---:|
+| `reference20` | 20 | `3e-4` → `3e-5` | 48 | 0.4 |
+| `lower-lr` | 20 | `1e-4` → `1e-5` | 48 | 0.4 |
+| `cosine40` | 40 | `3e-4` → `3e-5` | 48 | 0.4 |
+| `mask24` | 20 | `3e-4` → `3e-5` | 24 | 0.4 |
+| `mixstyle-off` | 20 | `3e-4` → `3e-5` | 48 | 0.0 |
+
+All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epoch and MixStyle alpha 0.3. The masking parameter samples widths from zero through one less than its value. `cosine40` gives the optimizer more updates and stretches the cosine decay. Pick finalists using held-out macro accuracy and log loss. For an architecture comparison, evaluate E1 with the same selected recipe. [NTU training code][train]
+
+**Result naming.** Under `/home/hw3961/DCASE2025_TASK1/`, pilot recipes write to `result/E2/pilots/<recipe>/` and final recipes to `result/E2/<recipe>/`. Substitute E3 or E4 when running those notebooks. A run stores `run_info.json`, `summary.json`, and a `seed_<N>/` folder for each FP16 export, prediction file, timing and training history. The ZIP names include the mode and recipe, for example `E2_pilot_lower-lr_analysis.zip` and `E2_final_lower-lr_analysis.zip`. Share the selected ZIPs and `recipe_comparison.csv` from `result/E2/pilots/` or `result/E2/`.
+
+**Resume.** Rerun the notebook with the same recipe parameters and seed list after an interruption. It reuses completed seed results and reads the last saved epoch from `/scratch/hw3961/DCASE2025_TASK1/checkpoints/E2/pilots/<recipe>/seed_<N>/resume.pt` for a pilot, or from the corresponding path without `pilots/` for a final run. Use a new recipe name when changing its settings.
 
 ## Single-A100 schedule
 
