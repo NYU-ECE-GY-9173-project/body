@@ -1,0 +1,322 @@
+Waiting for another run to release /home/hw3961/DCASE2025_TASK1/data/dcase2025_assets/.prepare.lock.
+Checking the official split metadata.
+Checking existing audio  |  0 files  |  0:00:00 elapsed
+Checking existing audio  |  64,580 files  |  0:00:00 elapsed
+Reusing all 64,580 required WAVs.
+E2: 34,900 training clips and 29,680 development-test clips prepared.
+Using NVIDIA H200 on cuda:0 with PyTorch 2.7.1+cu118. DataLoader workers: 0.
+E2 final_paral recipe 1/1: cosine40 (train).
+E2 results: /home/hw3961/DCASE2025_TASK1/result/E2/final_paral/cosine40
+Checking E2 initialization and model complexity.
+E2 preflight: 116,594 FP16 parameter bytes, 11,966,748 model MACs per clip.
+E2 seed 1/3 (seed 17).
+Reusing training features in /scratch/hw3961/DCASE2025_TASK1/features/train_power_b623800d274da09e.npy.
+Seed 17 training  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 17 training (epoch 1/40)  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 17 training (epoch 1/40)  |  [--------------------] 1%  |  182/10,920 batches  |  0:00:15 elapsed
+Seed 17 epoch 01/40: loss 0.8812, lr 0.0003, 23.8 s
+Seed 17 training (epoch 2/40)  |  [--------------------] 2%  |  273/10,920 batches  |  0:00:23 elapsed
+Seed 17 training (epoch 2/40)  |  [--------------------] 3%  |  435/10,920 batches  |  0:00:38 elapsed
+Seed 17 epoch 02/40: loss 0.8723, lr 0.000299565, 25.8 s
+Seed 17 training (epoch 3/40)  |  [#-------------------] 5%  |  546/10,920 batches  |  0:00:49 elapsed
+Seed 17 training (epoch 3/40)  |  [#-------------------] 6%  |  706/10,920 batches  |  0:01:04 elapsed
+Seed 17 epoch 03/40: loss 0.8649, lr 0.000298258, 25.8 s
+Seed 17 training (epoch 4/40)  |  [#-------------------] 7%  |  819/10,920 batches  |  0:01:15 elapsed
+Seed 17 training (epoch 4/40)  |  [#-------------------] 8%  |  980/10,920 batches  |  0:01:30 elapsed
+Seed 17 epoch 04/40: loss 0.8520, lr 0.000296086, 25.8 s
+Seed 17 training (epoch 5/40)  |  [##------------------] 10%  |  1,092/10,920 batches  |  0:01:41 elapsed
+Seed 17 training (epoch 5/40)  |  [##------------------] 11%  |  1,254/10,920 batches  |  0:01:56 elapsed
+Seed 17 epoch 05/40: loss 0.8645, lr 0.000293064, 25.8 s
+Seed 17 training (epoch 6/40)  |  [##------------------] 12%  |  1,365/10,920 batches  |  0:02:07 elapsed
+Seed 17 training (epoch 6/40)  |  [##------------------] 13%  |  1,526/10,920 batches  |  0:02:22 elapsed
+Seed 17 epoch 06/40: loss 0.8749, lr 0.000289211, 25.7 s
+Seed 17 training (epoch 7/40)  |  [###-----------------] 15%  |  1,638/10,920 batches  |  0:02:33 elapsed
+Seed 17 training (epoch 7/40)  |  [###-----------------] 16%  |  1,800/10,920 batches  |  0:02:48 elapsed
+Seed 17 epoch 07/40: loss 0.8201, lr 0.000284552, 25.7 s
+Seed 17 training (epoch 8/40)  |  [###-----------------] 17%  |  1,911/10,920 batches  |  0:02:59 elapsed
+Seed 17 training (epoch 8/40)  |  [###-----------------] 18%  |  2,073/10,920 batches  |  0:03:14 elapsed
+Seed 17 epoch 08/40: loss 0.8537, lr 0.000279118, 25.8 s
+Seed 17 training (epoch 9/40)  |  [####----------------] 20%  |  2,184/10,920 batches  |  0:03:24 elapsed
+Seed 17 training (epoch 9/40)  |  [####----------------] 21%  |  2,347/10,920 batches  |  0:03:40 elapsed
+Seed 17 epoch 09/40: loss 0.8390, lr 0.000272944, 25.8 s
+Seed 17 training (epoch 10/40)  |  [####----------------] 22%  |  2,457/10,920 batches  |  0:03:50 elapsed
+Seed 17 training (epoch 10/40)  |  [####----------------] 23%  |  2,620/10,920 batches  |  0:04:06 elapsed
+Seed 17 epoch 10/40: loss 0.8912, lr 0.000266069, 25.7 s
+Seed 17 training (epoch 11/40)  |  [#####---------------] 25%  |  2,730/10,920 batches  |  0:04:16 elapsed
+Seed 17 training (epoch 11/40)  |  [#####---------------] 26%  |  2,891/10,920 batches  |  0:04:31 elapsed
+Seed 17 epoch 11/40: loss 0.8734, lr 0.000258539, 25.8 s
+Seed 17 training (epoch 12/40)  |  [#####---------------] 27%  |  3,003/10,920 batches  |  0:04:42 elapsed
+Seed 17 training (epoch 12/40)  |  [#####---------------] 28%  |  3,165/10,920 batches  |  0:04:57 elapsed
+Seed 17 epoch 12/40: loss 0.8339, lr 0.000250402, 25.7 s
+Seed 17 training (epoch 13/40)  |  [######--------------] 30%  |  3,276/10,920 batches  |  0:05:08 elapsed
+Seed 17 training (epoch 13/40)  |  [######--------------] 31%  |  3,437/10,920 batches  |  0:05:23 elapsed
+Seed 17 epoch 13/40: loss 0.8474, lr 0.000241711, 25.8 s
+Seed 17 training (epoch 14/40)  |  [######--------------] 32%  |  3,549/10,920 batches  |  0:05:34 elapsed
+Seed 17 training (epoch 14/40)  |  [######--------------] 33%  |  3,710/10,920 batches  |  0:05:49 elapsed
+Seed 17 epoch 14/40: loss 0.8422, lr 0.000232523, 25.7 s
+Seed 17 training (epoch 15/40)  |  [#######-------------] 35%  |  3,822/10,920 batches  |  0:05:59 elapsed
+Seed 17 training (epoch 15/40)  |  [#######-------------] 36%  |  3,984/10,920 batches  |  0:06:14 elapsed
+Seed 17 epoch 15/40: loss 0.8395, lr 0.000222897, 25.7 s
+Seed 17 training (epoch 16/40)  |  [#######-------------] 37%  |  4,095/10,920 batches  |  0:06:25 elapsed
+Seed 17 training (epoch 16/40)  |  [#######-------------] 38%  |  4,257/10,920 batches  |  0:06:40 elapsed
+Seed 17 epoch 16/40: loss 0.8430, lr 0.000212895, 25.8 s
+Seed 17 training (epoch 17/40)  |  [########------------] 40%  |  4,368/10,920 batches  |  0:06:51 elapsed
+Seed 17 training (epoch 17/40)  |  [########------------] 41%  |  4,530/10,920 batches  |  0:07:06 elapsed
+Seed 17 epoch 17/40: loss 0.8312, lr 0.000202582, 25.7 s
+Seed 17 training (epoch 18/40)  |  [########------------] 42%  |  4,641/10,920 batches  |  0:07:17 elapsed
+Seed 17 training (epoch 18/40)  |  [########------------] 43%  |  4,802/10,920 batches  |  0:07:32 elapsed
+Seed 17 epoch 18/40: loss 0.8045, lr 0.000192025, 25.8 s
+Seed 17 training (epoch 19/40)  |  [#########-----------] 45%  |  4,914/10,920 batches  |  0:07:43 elapsed
+Seed 17 training (epoch 19/40)  |  [#########-----------] 46%  |  5,075/10,920 batches  |  0:07:58 elapsed
+Seed 17 epoch 19/40: loss 0.8334, lr 0.000181294, 25.7 s
+Seed 17 training (epoch 20/40)  |  [#########-----------] 47%  |  5,187/10,920 batches  |  0:08:09 elapsed
+Seed 17 training (epoch 20/40)  |  [#########-----------] 48%  |  5,347/10,920 batches  |  0:08:24 elapsed
+Seed 17 epoch 20/40: loss 0.8111, lr 0.000170456, 25.7 s
+Seed 17 training (epoch 21/40)  |  [##########----------] 50%  |  5,460/10,920 batches  |  0:08:34 elapsed
+Seed 17 training (epoch 21/40)  |  [##########----------] 51%  |  5,628/10,920 batches  |  0:08:50 elapsed
+Seed 17 epoch 21/40: loss 0.8345, lr 0.000159583, 25.2 s
+Seed 17 training (epoch 22/40)  |  [##########----------] 52%  |  5,733/10,920 batches  |  0:09:00 elapsed
+Seed 17 training (epoch 22/40)  |  [##########----------] 53%  |  5,895/10,920 batches  |  0:09:15 elapsed
+Seed 17 epoch 22/40: loss 0.8191, lr 0.000148746, 25.8 s
+Seed 17 training (epoch 23/40)  |  [###########---------] 55%  |  6,006/10,920 batches  |  0:09:25 elapsed
+Seed 17 training (epoch 23/40)  |  [###########---------] 56%  |  6,167/10,920 batches  |  0:09:40 elapsed
+Seed 17 epoch 23/40: loss 0.8130, lr 0.000138014, 25.9 s
+Seed 17 training (epoch 24/40)  |  [###########---------] 57%  |  6,279/10,920 batches  |  0:09:51 elapsed
+Seed 17 training (epoch 24/40)  |  [###########---------] 58%  |  6,440/10,920 batches  |  0:10:07 elapsed
+Seed 17 epoch 24/40: loss 0.8489, lr 0.000127456, 25.9 s
+Seed 17 training (epoch 25/40)  |  [############--------] 60%  |  6,552/10,920 batches  |  0:10:17 elapsed
+Seed 17 training (epoch 25/40)  |  [############--------] 61%  |  6,715/10,920 batches  |  0:10:32 elapsed
+Seed 17 epoch 25/40: loss 0.7986, lr 0.000117143, 25.7 s
+Seed 17 training (epoch 26/40)  |  [############--------] 62%  |  6,825/10,920 batches  |  0:10:43 elapsed
+Seed 17 training (epoch 26/40)  |  [############--------] 63%  |  6,985/10,920 batches  |  0:10:58 elapsed
+Seed 17 epoch 26/40: loss 0.8419, lr 0.000107139, 26.0 s
+Seed 17 training (epoch 27/40)  |  [#############-------] 65%  |  7,098/10,920 batches  |  0:11:09 elapsed
+Seed 17 training (epoch 27/40)  |  [#############-------] 66%  |  7,259/10,920 batches  |  0:11:24 elapsed
+Seed 17 epoch 27/40: loss 0.7774, lr 9.75115e-05, 25.7 s
+Seed 17 training (epoch 28/40)  |  [#############-------] 67%  |  7,371/10,920 batches  |  0:11:35 elapsed
+Seed 17 training (epoch 28/40)  |  [#############-------] 68%  |  7,531/10,920 batches  |  0:11:50 elapsed
+Seed 17 epoch 28/40: loss 0.8092, lr 8.83213e-05, 25.8 s
+Seed 17 training (epoch 29/40)  |  [##############------] 70%  |  7,644/10,920 batches  |  0:12:01 elapsed
+Seed 17 training (epoch 29/40)  |  [##############------] 71%  |  7,804/10,920 batches  |  0:12:16 elapsed
+Seed 17 epoch 29/40: loss 0.8042, lr 7.96286e-05, 25.8 s
+Seed 17 training (epoch 30/40)  |  [##############------] 72%  |  7,917/10,920 batches  |  0:12:27 elapsed
+Seed 17 training (epoch 30/40)  |  [##############------] 73%  |  8,078/10,920 batches  |  0:12:42 elapsed
+Seed 17 epoch 30/40: loss 0.7753, lr 7.14896e-05, 25.8 s
+Seed 17 training (epoch 31/40)  |  [###############-----] 75%  |  8,190/10,920 batches  |  0:12:52 elapsed
+Seed 17 training (epoch 31/40)  |  [###############-----] 76%  |  8,351/10,920 batches  |  0:13:07 elapsed
+Seed 17 epoch 31/40: loss 0.8207, lr 6.39571e-05, 25.9 s
+Seed 17 training (epoch 32/40)  |  [###############-----] 77%  |  8,463/10,920 batches  |  0:13:18 elapsed
+Seed 17 training (epoch 32/40)  |  [###############-----] 78%  |  8,623/10,920 batches  |  0:13:33 elapsed
+Seed 17 epoch 32/40: loss 0.8468, lr 5.70801e-05, 25.8 s
+Seed 17 training (epoch 33/40)  |  [################----] 80%  |  8,736/10,920 batches  |  0:13:44 elapsed
+Seed 17 training (epoch 33/40)  |  [################----] 81%  |  8,896/10,920 batches  |  0:13:59 elapsed
+Seed 17 epoch 33/40: loss 0.8024, lr 5.09032e-05, 25.7 s
+Seed 17 training (epoch 34/40)  |  [################----] 82%  |  9,009/10,920 batches  |  0:14:10 elapsed
+Seed 17 training (epoch 34/40)  |  [################----] 83%  |  9,169/10,920 batches  |  0:14:25 elapsed
+Seed 17 epoch 34/40: loss 0.7982, lr 4.54663e-05, 25.8 s
+Seed 17 training (epoch 35/40)  |  [#################---] 85%  |  9,282/10,920 batches  |  0:14:36 elapsed
+Seed 17 training (epoch 35/40)  |  [#################---] 86%  |  9,442/10,920 batches  |  0:14:51 elapsed
+Seed 17 epoch 35/40: loss 0.8281, lr 4.08048e-05, 25.8 s
+Seed 17 training (epoch 36/40)  |  [#################---] 87%  |  9,555/10,920 batches  |  0:15:02 elapsed
+Seed 17 training (epoch 36/40)  |  [#################---] 88%  |  9,715/10,920 batches  |  0:15:17 elapsed
+Seed 17 epoch 36/40: loss 0.7970, lr 3.69489e-05, 25.8 s
+Seed 17 training (epoch 37/40)  |  [##################--] 90%  |  9,828/10,920 batches  |  0:15:28 elapsed
+Seed 17 training (epoch 37/40)  |  [##################--] 91%  |  9,987/10,920 batches  |  0:15:43 elapsed
+Seed 17 epoch 37/40: loss 0.8214, lr 3.39236e-05, 25.9 s
+Seed 17 training (epoch 38/40)  |  [##################--] 92%  |  10,101/10,920 batches  |  0:15:54 elapsed
+Seed 17 training (epoch 38/40)  |  [##################--] 93%  |  10,261/10,920 batches  |  0:16:09 elapsed
+Seed 17 epoch 38/40: loss 0.7747, lr 3.17485e-05, 25.7 s
+Seed 17 training (epoch 39/40)  |  [###################-] 95%  |  10,374/10,920 batches  |  0:16:20 elapsed
+Seed 17 training (epoch 39/40)  |  [###################-] 96%  |  10,536/10,920 batches  |  0:16:35 elapsed
+Seed 17 epoch 39/40: loss 0.7574, lr 3.04378e-05, 25.7 s
+Seed 17 training (epoch 40/40)  |  [###################-] 97%  |  10,647/10,920 batches  |  0:16:45 elapsed
+Seed 17 training (epoch 40/40)  |  [###################-] 98%  |  10,809/10,920 batches  |  0:17:00 elapsed
+Seed 17 epoch 40/40: loss 0.7720, lr 3e-05, 25.7 s
+Seed 17 training (epoch 40/40)  |  [####################] 100%  |  10,920/10,920 batches  |  0:17:11 elapsed
+E2 seed 2/3 (seed 29).
+Seed 29 training  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 29 training (epoch 1/40)  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 29 training (epoch 1/40)  |  [--------------------] 1%  |  164/10,920 batches  |  0:00:15 elapsed
+Seed 29 epoch 01/40: loss 0.9138, lr 0.0003, 25.2 s
+Seed 29 training (epoch 2/40)  |  [--------------------] 2%  |  273/10,920 batches  |  0:00:25 elapsed
+Seed 29 training (epoch 2/40)  |  [--------------------] 3%  |  435/10,920 batches  |  0:00:40 elapsed
+Seed 29 epoch 02/40: loss 0.8603, lr 0.000299565, 25.7 s
+Seed 29 training (epoch 3/40)  |  [#-------------------] 5%  |  546/10,920 batches  |  0:00:51 elapsed
+Seed 29 training (epoch 3/40)  |  [#-------------------] 6%  |  707/10,920 batches  |  0:01:06 elapsed
+Seed 29 epoch 03/40: loss 0.8288, lr 0.000298258, 25.7 s
+Seed 29 training (epoch 4/40)  |  [#-------------------] 7%  |  819/10,920 batches  |  0:01:16 elapsed
+Seed 29 training (epoch 4/40)  |  [#-------------------] 8%  |  981/10,920 batches  |  0:01:31 elapsed
+Seed 29 epoch 04/40: loss 0.8546, lr 0.000296086, 25.7 s
+Seed 29 training (epoch 5/40)  |  [##------------------] 10%  |  1,092/10,920 batches  |  0:01:42 elapsed
+Seed 29 training (epoch 5/40)  |  [##------------------] 11%  |  1,252/10,920 batches  |  0:01:57 elapsed
+Seed 29 epoch 05/40: loss 0.8910, lr 0.000293064, 25.8 s
+Seed 29 training (epoch 6/40)  |  [##------------------] 12%  |  1,365/10,920 batches  |  0:02:08 elapsed
+Seed 29 training (epoch 6/40)  |  [##------------------] 13%  |  1,527/10,920 batches  |  0:02:23 elapsed
+Seed 29 epoch 06/40: loss 0.7833, lr 0.000289211, 25.7 s
+Seed 29 training (epoch 7/40)  |  [###-----------------] 15%  |  1,638/10,920 batches  |  0:02:34 elapsed
+Seed 29 training (epoch 7/40)  |  [###-----------------] 16%  |  1,797/10,920 batches  |  0:02:49 elapsed
+Seed 29 epoch 07/40: loss 0.8455, lr 0.000284552, 25.8 s
+Seed 29 training (epoch 8/40)  |  [###-----------------] 17%  |  1,911/10,920 batches  |  0:03:00 elapsed
+Seed 29 training (epoch 8/40)  |  [###-----------------] 18%  |  2,072/10,920 batches  |  0:03:15 elapsed
+Seed 29 epoch 08/40: loss 0.8569, lr 0.000279118, 25.8 s
+Seed 29 training (epoch 9/40)  |  [####----------------] 20%  |  2,184/10,920 batches  |  0:03:25 elapsed
+Seed 29 training (epoch 9/40)  |  [####----------------] 21%  |  2,346/10,920 batches  |  0:03:40 elapsed
+Seed 29 epoch 09/40: loss 0.8490, lr 0.000272944, 25.8 s
+Seed 29 training (epoch 10/40)  |  [####----------------] 22%  |  2,457/10,920 batches  |  0:03:51 elapsed
+Seed 29 training (epoch 10/40)  |  [####----------------] 23%  |  2,618/10,920 batches  |  0:04:06 elapsed
+Seed 29 epoch 10/40: loss 0.8127, lr 0.000266069, 25.7 s
+Seed 29 training (epoch 11/40)  |  [#####---------------] 25%  |  2,730/10,920 batches  |  0:04:17 elapsed
+Seed 29 training (epoch 11/40)  |  [#####---------------] 26%  |  2,892/10,920 batches  |  0:04:32 elapsed
+Seed 29 epoch 11/40: loss 0.8156, lr 0.000258539, 25.8 s
+Seed 29 training (epoch 12/40)  |  [#####---------------] 27%  |  3,003/10,920 batches  |  0:04:43 elapsed
+Seed 29 training (epoch 12/40)  |  [#####---------------] 28%  |  3,164/10,920 batches  |  0:04:58 elapsed
+Seed 29 epoch 12/40: loss 0.8527, lr 0.000250402, 25.8 s
+Seed 29 training (epoch 13/40)  |  [######--------------] 30%  |  3,276/10,920 batches  |  0:05:09 elapsed
+Seed 29 training (epoch 13/40)  |  [######--------------] 31%  |  3,437/10,920 batches  |  0:05:24 elapsed
+Seed 29 epoch 13/40: loss 0.8598, lr 0.000241711, 25.8 s
+Seed 29 training (epoch 14/40)  |  [######--------------] 32%  |  3,549/10,920 batches  |  0:05:35 elapsed
+Seed 29 training (epoch 14/40)  |  [######--------------] 33%  |  3,710/10,920 batches  |  0:05:50 elapsed
+Seed 29 epoch 14/40: loss 0.8322, lr 0.000232523, 25.8 s
+Seed 29 training (epoch 15/40)  |  [#######-------------] 35%  |  3,822/10,920 batches  |  0:06:00 elapsed
+Seed 29 training (epoch 15/40)  |  [#######-------------] 36%  |  3,982/10,920 batches  |  0:06:15 elapsed
+Seed 29 epoch 15/40: loss 0.8373, lr 0.000222897, 25.8 s
+Seed 29 training (epoch 16/40)  |  [#######-------------] 37%  |  4,095/10,920 batches  |  0:06:26 elapsed
+Seed 29 training (epoch 16/40)  |  [#######-------------] 38%  |  4,257/10,920 batches  |  0:06:42 elapsed
+Seed 29 epoch 16/40: loss 0.8136, lr 0.000212895, 25.7 s
+Seed 29 training (epoch 17/40)  |  [########------------] 40%  |  4,368/10,920 batches  |  0:06:52 elapsed
+Seed 29 training (epoch 17/40)  |  [########------------] 41%  |  4,531/10,920 batches  |  0:07:07 elapsed
+Seed 29 epoch 17/40: loss 0.7894, lr 0.000202582, 25.7 s
+Seed 29 training (epoch 18/40)  |  [########------------] 42%  |  4,641/10,920 batches  |  0:07:18 elapsed
+Seed 29 training (epoch 18/40)  |  [########------------] 43%  |  4,802/10,920 batches  |  0:07:33 elapsed
+Seed 29 epoch 18/40: loss 0.8480, lr 0.000192025, 25.8 s
+Seed 29 training (epoch 19/40)  |  [#########-----------] 45%  |  4,914/10,920 batches  |  0:07:44 elapsed
+Seed 29 training (epoch 19/40)  |  [#########-----------] 46%  |  5,074/10,920 batches  |  0:07:59 elapsed
+Seed 29 epoch 19/40: loss 0.8472, lr 0.000181294, 25.9 s
+Seed 29 training (epoch 20/40)  |  [#########-----------] 47%  |  5,187/10,920 batches  |  0:08:10 elapsed
+Seed 29 training (epoch 20/40)  |  [#########-----------] 48%  |  5,348/10,920 batches  |  0:08:25 elapsed
+Seed 29 epoch 20/40: loss 0.8284, lr 0.000170456, 25.8 s
+Seed 29 training (epoch 21/40)  |  [##########----------] 50%  |  5,460/10,920 batches  |  0:08:36 elapsed
+Seed 29 training (epoch 21/40)  |  [##########----------] 51%  |  5,664/10,920 batches  |  0:08:51 elapsed
+Seed 29 epoch 21/40: loss 0.8518, lr 0.000159583, 19.5 s
+Seed 29 training (epoch 22/40)  |  [##########----------] 52%  |  5,733/10,920 batches  |  0:08:55 elapsed
+Seed 29 epoch 22/40: loss 0.8511, lr 0.000148746, 9.1 s
+Seed 29 training (epoch 23/40)  |  [###########---------] 55%  |  6,006/10,920 batches  |  0:09:04 elapsed
+Seed 29 epoch 23/40: loss 0.8295, lr 0.000138014, 7.8 s
+Seed 29 training (epoch 24/40)  |  [###########---------] 57%  |  6,279/10,920 batches  |  0:09:12 elapsed
+Seed 29 epoch 24/40: loss 0.7916, lr 0.000127456, 7.8 s
+Seed 29 training (epoch 25/40)  |  [############--------] 60%  |  6,552/10,920 batches  |  0:09:20 elapsed
+Seed 29 epoch 25/40: loss 0.8287, lr 0.000117143, 7.8 s
+Seed 29 training (epoch 26/40)  |  [############--------] 62%  |  6,825/10,920 batches  |  0:09:28 elapsed
+Seed 29 epoch 26/40: loss 0.8438, lr 0.000107139, 7.8 s
+Seed 29 training (epoch 27/40)  |  [#############-------] 65%  |  7,098/10,920 batches  |  0:09:36 elapsed
+Seed 29 epoch 27/40: loss 0.8191, lr 9.75115e-05, 7.8 s
+Seed 29 training (epoch 28/40)  |  [#############-------] 67%  |  7,371/10,920 batches  |  0:09:44 elapsed
+Seed 29 epoch 28/40: loss 0.8044, lr 8.83213e-05, 7.8 s
+Seed 29 training (epoch 29/40)  |  [##############------] 70%  |  7,644/10,920 batches  |  0:09:52 elapsed
+Seed 29 epoch 29/40: loss 0.8000, lr 7.96286e-05, 7.8 s
+Seed 29 training (epoch 30/40)  |  [##############------] 72%  |  7,917/10,920 batches  |  0:10:00 elapsed
+Seed 29 epoch 30/40: loss 0.7790, lr 7.14896e-05, 7.9 s
+Seed 29 training (epoch 31/40)  |  [###############-----] 75%  |  8,190/10,920 batches  |  0:10:08 elapsed
+Seed 29 epoch 31/40: loss 0.8398, lr 6.39571e-05, 7.9 s
+Seed 29 training (epoch 32/40)  |  [###############-----] 77%  |  8,463/10,920 batches  |  0:10:16 elapsed
+Seed 29 epoch 32/40: loss 0.7833, lr 5.70801e-05, 7.9 s
+Seed 29 training (epoch 33/40)  |  [################----] 80%  |  8,736/10,920 batches  |  0:10:24 elapsed
+Seed 29 epoch 33/40: loss 0.8472, lr 5.09032e-05, 7.9 s
+Seed 29 training (epoch 34/40)  |  [################----] 82%  |  9,009/10,920 batches  |  0:10:31 elapsed
+Seed 29 epoch 34/40: loss 0.8064, lr 4.54663e-05, 7.9 s
+Seed 29 training (epoch 35/40)  |  [#################---] 85%  |  9,282/10,920 batches  |  0:10:39 elapsed
+Seed 29 epoch 35/40: loss 0.7549, lr 4.08048e-05, 7.8 s
+Seed 29 training (epoch 36/40)  |  [#################---] 87%  |  9,555/10,920 batches  |  0:10:47 elapsed
+Seed 29 epoch 36/40: loss 0.7780, lr 3.69489e-05, 7.9 s
+Seed 29 training (epoch 37/40)  |  [##################--] 90%  |  9,828/10,920 batches  |  0:10:55 elapsed
+Seed 29 epoch 37/40: loss 0.8024, lr 3.39236e-05, 7.8 s
+Seed 29 training (epoch 38/40)  |  [##################--] 92%  |  10,101/10,920 batches  |  0:11:03 elapsed
+Seed 29 epoch 38/40: loss 0.8308, lr 3.17485e-05, 7.8 s
+Seed 29 training (epoch 39/40)  |  [###################-] 95%  |  10,374/10,920 batches  |  0:11:11 elapsed
+Seed 29 epoch 39/40: loss 0.8160, lr 3.04378e-05, 7.8 s
+Seed 29 training (epoch 40/40)  |  [###################-] 97%  |  10,647/10,920 batches  |  0:11:19 elapsed
+Seed 29 epoch 40/40: loss 0.7723, lr 3e-05, 7.9 s
+Seed 29 training (epoch 40/40)  |  [####################] 100%  |  10,920/10,920 batches  |  0:11:27 elapsed
+E2 seed 3/3 (seed 43).
+Seed 43 training  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 43 training (epoch 1/40)  |  [--------------------] 0%  |  0/10,920 batches  |  0:00:00 elapsed
+Seed 43 epoch 01/40: loss 0.8860, lr 0.0003, 7.9 s
+Seed 43 training (epoch 2/40)  |  [--------------------] 2%  |  273/10,920 batches  |  0:00:07 elapsed
+Seed 43 epoch 02/40: loss 0.8692, lr 0.000299565, 7.9 s
+Seed 43 training (epoch 3/40)  |  [#-------------------] 5%  |  546/10,920 batches  |  0:00:15 elapsed
+Seed 43 epoch 03/40: loss 0.8972, lr 0.000298258, 7.9 s
+Seed 43 training (epoch 4/40)  |  [#-------------------] 7%  |  819/10,920 batches  |  0:00:23 elapsed
+Seed 43 epoch 04/40: loss 0.8672, lr 0.000296086, 7.9 s
+Seed 43 training (epoch 5/40)  |  [##------------------] 10%  |  1,092/10,920 batches  |  0:00:31 elapsed
+Seed 43 epoch 05/40: loss 0.8363, lr 0.000293064, 7.9 s
+Seed 43 training (epoch 6/40)  |  [##------------------] 12%  |  1,365/10,920 batches  |  0:00:39 elapsed
+Seed 43 epoch 06/40: loss 0.8269, lr 0.000289211, 7.9 s
+Seed 43 training (epoch 7/40)  |  [###-----------------] 15%  |  1,638/10,920 batches  |  0:00:47 elapsed
+Seed 43 epoch 07/40: loss 0.8426, lr 0.000284552, 7.9 s
+Seed 43 training (epoch 8/40)  |  [###-----------------] 17%  |  1,911/10,920 batches  |  0:00:55 elapsed
+Seed 43 epoch 08/40: loss 0.8345, lr 0.000279118, 7.9 s
+Seed 43 training (epoch 9/40)  |  [####----------------] 20%  |  2,184/10,920 batches  |  0:01:03 elapsed
+Seed 43 epoch 09/40: loss 0.8236, lr 0.000272944, 7.9 s
+Seed 43 training (epoch 10/40)  |  [####----------------] 22%  |  2,457/10,920 batches  |  0:01:11 elapsed
+Seed 43 epoch 10/40: loss 0.8126, lr 0.000266069, 7.9 s
+Seed 43 training (epoch 11/40)  |  [#####---------------] 25%  |  2,730/10,920 batches  |  0:01:19 elapsed
+Seed 43 epoch 11/40: loss 0.8045, lr 0.000258539, 7.9 s
+Seed 43 training (epoch 12/40)  |  [#####---------------] 27%  |  3,003/10,920 batches  |  0:01:27 elapsed
+Seed 43 epoch 12/40: loss 0.8421, lr 0.000250402, 7.9 s
+Seed 43 training (epoch 13/40)  |  [######--------------] 30%  |  3,276/10,920 batches  |  0:01:35 elapsed
+Seed 43 epoch 13/40: loss 0.8227, lr 0.000241711, 7.9 s
+Seed 43 training (epoch 14/40)  |  [######--------------] 32%  |  3,549/10,920 batches  |  0:01:43 elapsed
+Seed 43 epoch 14/40: loss 0.8294, lr 0.000232523, 7.9 s
+Seed 43 training (epoch 15/40)  |  [#######-------------] 35%  |  3,822/10,920 batches  |  0:01:50 elapsed
+Seed 43 epoch 15/40: loss 0.8329, lr 0.000222897, 7.9 s
+Seed 43 training (epoch 16/40)  |  [#######-------------] 37%  |  4,095/10,920 batches  |  0:01:58 elapsed
+Seed 43 epoch 16/40: loss 0.8210, lr 0.000212895, 7.9 s
+Seed 43 training (epoch 17/40)  |  [########------------] 40%  |  4,368/10,920 batches  |  0:02:06 elapsed
+Seed 43 epoch 17/40: loss 0.8258, lr 0.000202582, 7.9 s
+Seed 43 training (epoch 18/40)  |  [########------------] 42%  |  4,641/10,920 batches  |  0:02:14 elapsed
+Seed 43 epoch 18/40: loss 0.8341, lr 0.000192025, 7.9 s
+Seed 43 training (epoch 19/40)  |  [#########-----------] 45%  |  4,914/10,920 batches  |  0:02:22 elapsed
+Seed 43 epoch 19/40: loss 0.7773, lr 0.000181294, 7.9 s
+Seed 43 training (epoch 20/40)  |  [#########-----------] 47%  |  5,187/10,920 batches  |  0:02:30 elapsed
+Seed 43 epoch 20/40: loss 0.8124, lr 0.000170456, 7.9 s
+Seed 43 training (epoch 21/40)  |  [##########----------] 50%  |  5,460/10,920 batches  |  0:02:38 elapsed
+Seed 43 epoch 21/40: loss 0.8006, lr 0.000159583, 7.9 s
+Seed 43 training (epoch 22/40)  |  [##########----------] 52%  |  5,733/10,920 batches  |  0:02:46 elapsed
+Seed 43 epoch 22/40: loss 0.8150, lr 0.000148746, 7.9 s
+Seed 43 training (epoch 23/40)  |  [###########---------] 55%  |  6,006/10,920 batches  |  0:02:54 elapsed
+Seed 43 epoch 23/40: loss 0.8408, lr 0.000138014, 7.9 s
+Seed 43 training (epoch 24/40)  |  [###########---------] 57%  |  6,279/10,920 batches  |  0:03:02 elapsed
+Seed 43 epoch 24/40: loss 0.8087, lr 0.000127456, 7.9 s
+Seed 43 training (epoch 25/40)  |  [############--------] 60%  |  6,552/10,920 batches  |  0:03:10 elapsed
+Seed 43 epoch 25/40: loss 0.8403, lr 0.000117143, 7.9 s
+Seed 43 training (epoch 26/40)  |  [############--------] 62%  |  6,825/10,920 batches  |  0:03:18 elapsed
+Seed 43 epoch 26/40: loss 0.7806, lr 0.000107139, 7.9 s
+Seed 43 training (epoch 27/40)  |  [#############-------] 65%  |  7,098/10,920 batches  |  0:03:26 elapsed
+Seed 43 epoch 27/40: loss 0.8272, lr 9.75115e-05, 7.9 s
+Seed 43 training (epoch 28/40)  |  [#############-------] 67%  |  7,371/10,920 batches  |  0:03:34 elapsed
+Seed 43 epoch 28/40: loss 0.8259, lr 8.83213e-05, 7.9 s
+Seed 43 training (epoch 29/40)  |  [##############------] 70%  |  7,644/10,920 batches  |  0:03:42 elapsed
+Seed 43 epoch 29/40: loss 0.8564, lr 7.96286e-05, 7.9 s
+Seed 43 training (epoch 30/40)  |  [##############------] 72%  |  7,917/10,920 batches  |  0:03:49 elapsed
+Seed 43 epoch 30/40: loss 0.7909, lr 7.14896e-05, 7.9 s
+Seed 43 training (epoch 31/40)  |  [###############-----] 75%  |  8,190/10,920 batches  |  0:03:57 elapsed
+Seed 43 epoch 31/40: loss 0.8446, lr 6.39571e-05, 7.9 s
+Seed 43 training (epoch 32/40)  |  [###############-----] 77%  |  8,463/10,920 batches  |  0:04:05 elapsed
+Seed 43 epoch 32/40: loss 0.7975, lr 5.70801e-05, 7.9 s
+Seed 43 training (epoch 33/40)  |  [################----] 80%  |  8,736/10,920 batches  |  0:04:13 elapsed
+Seed 43 epoch 33/40: loss 0.8121, lr 5.09032e-05, 7.9 s
+Seed 43 training (epoch 34/40)  |  [################----] 82%  |  9,009/10,920 batches  |  0:04:21 elapsed
+Seed 43 epoch 34/40: loss 0.8105, lr 4.54663e-05, 7.9 s
+Seed 43 training (epoch 35/40)  |  [#################---] 85%  |  9,282/10,920 batches  |  0:04:29 elapsed
+Seed 43 epoch 35/40: loss 0.7944, lr 4.08048e-05, 7.9 s
+Seed 43 training (epoch 36/40)  |  [#################---] 87%  |  9,555/10,920 batches  |  0:04:37 elapsed
+Seed 43 epoch 36/40: loss 0.7814, lr 3.69489e-05, 7.9 s
+Seed 43 training (epoch 37/40)  |  [##################--] 90%  |  9,828/10,920 batches  |  0:04:45 elapsed
+Seed 43 epoch 37/40: loss 0.7983, lr 3.39236e-05, 7.9 s
+Seed 43 training (epoch 38/40)  |  [##################--] 92%  |  10,101/10,920 batches  |  0:04:53 elapsed
+Seed 43 epoch 38/40: loss 0.8032, lr 3.17485e-05, 7.9 s
+Seed 43 training (epoch 39/40)  |  [###################-] 95%  |  10,374/10,920 batches  |  0:05:01 elapsed
+Seed 43 epoch 39/40: loss 0.8381, lr 3.04378e-05, 7.9 s
+Seed 43 training (epoch 40/40)  |  [###################-] 97%  |  10,647/10,920 batches  |  0:05:09 elapsed
+Seed 43 epoch 40/40: loss 0.8202, lr 3e-05, 7.9 s
+Seed 43 training (epoch 40/40)  |  [####################] 100%  |  10,920/10,920 batches  |  0:05:17 elapsed

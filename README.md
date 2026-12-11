@@ -2,7 +2,7 @@
 
 Machine Listening course project on low-complexity acoustic scene classification with device information. The experiments start from SNTL-NTU’s `task1_1.ckpt` and compare three-window log-mel input, a multiresolution ConvT block, and GRU readouts.
 
-The [experiment plan](plan.md) includes the model diagrams, checkpoint initialization, evaluation protocol, and A100 budget. [Result analysis](result_analysis.md)
+The [experiment plan](plan.md) includes the model diagrams, checkpoint initialization, evaluation protocol, and A100 budget. The measured accuracy, hardware costs, and recipe comparisons are documented separately. [Result analysis](result_analysis.md)
 
 ## Run on NYU HPC
 
@@ -11,18 +11,20 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 | Notebook | Experiment |
 |---|---|
 | [E0](E0_reproduce_NTU.ipynb) | Score the released NTU checkpoint |
-| [E1](E1_finetune_NTU.ipynb) | Fine-tune the original NTU architecture |
-| [E2](E2_three_window_input_recipe.ipynb) | Stack three log-mel windows at the input |
+| [E1](E1_finetune_NTU_recipe.ipynb) | Fine-tune the original NTU architecture |
+| [E2 partFT](E2_three_window_input_partFT.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) | Stack three log-mel windows and compare stem-only with full-network fine-tuning |
 | [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) | Compare tuning the replacement ConvT lanes and gates with full-network fine-tuning |
-| [E4](E4_three_windows_and_hierarchy_recipe.ipynb) | Combine E2 and E3 |
-| [E5](E5_hierarchy_mean_only.ipynb) | Use E4 with a mean-only head |
-| [E6](E6_hierarchy_gru32.ipynb) | Use E4 with a 32-unit GRU |
-| [E7](E7_frequency_hierarchy.ipynb) | Replace E1’s recurrent branch with a frequency hierarchy |
-| [E8](E8_three_windows_mean_only.ipynb) | Use E2 with the mean-only head |
+| [E4 partFT](E4_three_windows_and_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) | Combine the three-window stem with the ConvT hierarchy and compare training scopes |
+| [E5](E5_hierarchy_mean_only_recipe.ipynb) | Use E4 with a mean-only head |
+| [E6](E6_hierarchy_gru32_recipe.ipynb) | Use E4 with a 32-unit GRU |
+| [E7](E7_frequency_hierarchy_recipe.ipynb) | Replace E1’s recurrent branch with a frequency hierarchy |
+| [E8 partFT](E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) | Use E2 with the mean-only head and compare stem-only with full-network fine-tuning |
 
-The single-run schedule uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed now, set `SEEDS = (17,)` in each notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
+The standard single-run recipe uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed, set `SEEDS = (17,)` in the notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
 
-The E2–E4 recipe notebooks also accept a batch of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the pilot or final mode. The originals are in [backup](backup/). [Recipe settings and result paths](plan.md)
+E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the mode. The active recipe notebooks show live progress for each recipe in `final_paral`. E6 and E7 default to sequential `final` mode and fine-tune all model parameters. [Recipe settings and result paths](plan.md)
+
+The E2–E4 and E8 partFT notebooks default to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43.
 
 E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. Use the chosen initial gate weight in E3–E7. The default final runs use Hann-energy scaling and an initial full-resolution lane weight of 0.97.
 
@@ -34,10 +36,14 @@ E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the
 | Extracted official split WAVs | `/scratch/hw3961/DCASE2025_TASK1/TAU-urban-acoustic-scenes-2022-mobile-development/audio/` |
 | Temporary features, packages, and resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/` |
 | E0 results | `/home/hw3961/DCASE2025_TASK1/result/E0/` |
-| E1–E8 results and FP16 models | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/`, with one `seed_<N>/` folder per run |
+| E1–E8 result roots | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/`, with mode folders inside the experiment or training variant |
 
 The first data setup can download about 27.5 GB of [TAU archives](https://zenodo.org/records/6337421). Later runs reuse the ZIPs and existing WAVs. If scratch is cleared, rerun the setup cells to extract the required clips again. Run those cells in a network-enabled HPC session if your GPU session cannot download the sources. [NYU HPC storage](https://services.rt.nyu.edu/docs/hpc/storage/intro_and_data_management/)
 
 ## Results to share for analysis
 
-Send the `result/<experiment>/<experiment>_analysis.zip` archives for the completed experiments. They include per-clip predictions, accuracy and log loss, model complexity, timing, and run settings. E1–E8 also include per-seed training histories and a summary. Trained weights are saved separately as `result/<experiment>/seed_<N>/model_fp16.pt`. E2 pilot results use `result/E2/pilots/<setting>/`. E3 partFT saves each recipe’s analysis ZIP under `result/E3/partFT/<mode>/<recipe>/`, with `pilots` for the pilot mode. Share the ZIPs and the batch’s `recipe_comparison.csv` and `training_timing.json` when available.
+Share the analysis ZIPs for completed experiments. They include predictions, scores, complexity, timing, and settings. The recipe batches also save `recipe_comparison.csv` and `training_timing.json` in the batch folder. FP16 exports are saved in each run's `seed_<N>/` directories.
+
+New recipe batches save under `final/`, `final_paral/`, or `pilots/`. Single runs save under `single/`. These folders sit inside `result/<experiment>/` for full-model runs and inside `result/<experiment>/<variant>/` when `RESULT_VARIANT` is set. For example, E5 final uses `result/E5/final/` and E3 partFT final uses `result/E3/partFT/final/`.
+
+Set `USE_LEGACY_RESULT_PATHS = True` to resume an older unlabeled `single` or `final` run saved directly under its experiment or variant root. Scratch checkpoints follow the same folder structure.

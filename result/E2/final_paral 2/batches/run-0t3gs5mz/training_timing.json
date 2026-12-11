@@ -1,0 +1,97 @@
+{
+  "mode": "final_paral",
+  "max_concurrent_recipes": 3,
+  "fresh": true,
+  "training_wall_seconds": 2067.552959755063,
+  "feature_cache_build_seconds": 0.0,
+  "gpu_memory": {
+    "capacity_bytes": 150101688320,
+    "used_at_start_bytes": 575471616,
+    "sampled_peak_used_bytes": 8734179328,
+    "sample_interval_seconds": 1
+  },
+  "comparison": {
+    "recipe_order": [
+      "reference20",
+      "lower-lr",
+      "cosine40"
+    ],
+    "recipe_settings": {
+      "reference20": {
+        "epochs": 20,
+        "batch_size": 128,
+        "peak_lr": 0.0003,
+        "end_lr": 3e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      },
+      "lower-lr": {
+        "epochs": 20,
+        "batch_size": 128,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      },
+      "cosine40": {
+        "epochs": 40,
+        "batch_size": 128,
+        "peak_lr": 0.0003,
+        "end_lr": 3e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      }
+    },
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+    "model": {
+      "variant_version": 1,
+      "experiment": "E2",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 3,
+      "replacement_convt_pairs": [],
+      "initial_full_lane_weight": null,
+      "readout": "GRU-64 and frequency mean"
+    },
+    "frontend": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        2048,
+        4096,
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": true
+    },
+    "training_filenames_sha256": "6b1b797ca5853b98aaefab8aa471445b5329fb8704366e1dc61e5462b7f6b58c",
+    "training_precision": "bf16_amp",
+    "gpu": "NVIDIA H200",
+    "gpu_capacity_bytes": 150101688320,
+    "pytorch": "2.7.1+cu118",
+    "cuda": "11.8",
+    "allocated_cpus": 4,
+    "max_loader_workers_per_recipe": 4
+  },
+  "batch_dir": "final_paral/batches/run-0t3gs5mz",
+  "train_and_score_wall_seconds": 2589.2928339228965
+}

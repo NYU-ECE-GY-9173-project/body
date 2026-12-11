@@ -1,0 +1,19 @@
+Waiting for another run to release /home/hw3961/DCASE2025_TASK1/data/dcase2025_assets/.prepare.lock.
+Checking the official split metadata.
+Checking existing audio  |  0 files  |  0:00:00 elapsed
+Checking existing audio  |  64,580 files  |  0:00:02 elapsed
+Reusing all 64,580 required WAVs.
+E2: 34,900 training clips and 29,680 development-test clips prepared.
+Using NVIDIA H200 on cuda:0 with PyTorch 2.7.1+cu118. DataLoader workers: 0.
+E2 final_paral recipe 1/1: lower-lr (train).
+E2 results: /home/hw3961/DCASE2025_TASK1/result/E2/final_paral/lower-lr
+Checking E2 initialization and model complexity.
+E2 preflight: 116,594 FP16 parameter bytes, 11,966,748 model MACs per clip.
+E2 seed 1/3 (seed 17).
+Reusing training features in /scratch/hw3961/DCASE2025_TASK1/features/train_power_b623800d274da09e.npy.
+Seed 17 training  |  [--------------------] 0%  |  0/5,460 batches  |  0:00:00 elapsed
+Seed 17 training (epoch 1/20)  |  [--------------------] 0%  |  0/5,460 batches  |  0:00:00 elapsed
+Seed 17 training (epoch 1/20)  |  [--------------------] 2%  |  153/5,460 batches  |  0:00:15 elapsed
+Seed 17 epoch 01/20: loss 0.8932, lr 0.0001, 26.4 s
+Seed 17 training (epoch 2/20)  |  [#-------------------] 5%  |  273/5,460 batches  |  0:00:26 elapsed
+Seed 17 training (epoch 2/20)  |  [#-------------------] 7%  |  432/5,460 batches  |  0:00:41 elapsed

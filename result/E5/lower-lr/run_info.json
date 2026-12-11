@@ -1,0 +1,143 @@
+{
+  "python": "3.13.5",
+  "pytorch": "2.7.1+cu118",
+  "torchvision": "0.22.1+cu118",
+  "cuda": "11.8",
+  "gpu": "NVIDIA H200",
+  "host": "gh109.hpc.nyu.edu",
+  "loader_workers": 0,
+  "ntu_revision": "4c7f3ca525a4c09bf23660719721a196a1d0bf23",
+  "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+  "test_split_sha256": "99e17eb7950a26c46b2c35ae7f3020462f62bf1c6a9ba1b039bbf0a104ea19f9",
+  "training_split_sha256": "cacc595c8e4950a89544b6852b362a8a008c3f4d82b29eda5a5abb6fa4ecad1a",
+  "class_order": [
+    "airport",
+    "bus",
+    "metro",
+    "metro_station",
+    "park",
+    "public_square",
+    "shopping_mall",
+    "street_pedestrian",
+    "street_traffic",
+    "tram"
+  ],
+  "model_config": {
+    "variant_version": 1,
+    "experiment": "E5",
+    "ntu": {
+      "n_classes": 10,
+      "in_channels": 1,
+      "base_channels": 24,
+      "channels_multiplier": 1.5,
+      "expansion_rate": 2,
+      "divisor": 5
+    },
+    "input_channels": 3,
+    "replacement_convt_pairs": [
+      [
+        "codw2d_1L1",
+        "codw2d_1R1"
+      ],
+      [
+        "codw2d_2_1L",
+        "codw2d_2_1R"
+      ],
+      [
+        "codw2d_2_2L",
+        "codw2d_2_2R"
+      ]
+    ],
+    "initial_full_lane_weight": 0.97,
+    "readout": "frequency mean"
+  },
+  "frontend": {
+    "sample_rate": 44100,
+    "window_lengths": [
+      2048,
+      4096,
+      8192
+    ],
+    "fft": 8192,
+    "hop": 1364,
+    "mel_bands": 256,
+    "epsilon": 1e-05,
+    "hann_energy_scaling": true
+  },
+  "experiment": "E5",
+  "training": {
+    "experiment": "E5",
+    "pilot": false,
+    "evaluation_split": "development-test",
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "optimizer": "AdamW",
+    "warmup_epochs": 1,
+    "lr_decay": "cosine",
+    "new_DIR_augmentation": false,
+    "training_precision": "BF16 AMP",
+    "model": {
+      "variant_version": 1,
+      "experiment": "E5",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 3,
+      "replacement_convt_pairs": [
+        [
+          "codw2d_1L1",
+          "codw2d_1R1"
+        ],
+        [
+          "codw2d_2_1L",
+          "codw2d_2_1R"
+        ],
+        [
+          "codw2d_2_2L",
+          "codw2d_2_2R"
+        ]
+      ],
+      "initial_full_lane_weight": 0.97,
+      "readout": "frequency mean"
+    },
+    "front_end": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        2048,
+        4096,
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": true
+    },
+    "train_count": 34900,
+    "evaluation_count": 29680,
+    "split25_sha256": "cacc595c8e4950a89544b6852b362a8a008c3f4d82b29eda5a5abb6fa4ecad1a",
+    "test_sha256": "99e17eb7950a26c46b2c35ae7f3020462f62bf1c6a9ba1b039bbf0a104ea19f9",
+    "training_filenames_sha256": "6b1b797ca5853b98aaefab8aa471445b5329fb8704366e1dc61e5462b7f6b58c",
+    "evaluation_filenames_sha256": "7432a9a9857a8d69056b15bbd8244b2e47e4940db73fa18b69f1978f4ed46436",
+    "starting_weights_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18"
+  },
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "recipe": "lower-lr",
+  "recipe_mode": "final",
+  "analysis_archive": "E5_final_lower-lr_analysis.zip"
+}
