@@ -2,6 +2,18 @@
 
 Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-scoring submission. Run **seven modified models (E2–E8)**, a matched fine-tuning control (E1), and a checkpoint reproduction (E0). E2 changes the input representation and retrains the widened stem. E3 replaces and retrains the learnable ConvT pairs. These are the two modifications required by the course proposal guide. E4 combines them. E5–E8 test the value of recurrence. The input windows and four-lane block follow slides 10–12 of `Task1_proposal.pptx` in the course workspace. [NTU release][ntu] · [DCASE results][results]
 
+## Results at a glance
+
+### E3 partial fine-tuning scores
+
+Mean development-test accuracy over seeds 17, 29, and 43. E3 partFT used serial `final` and full-model E3 used `final_paral`, both with zero DataLoader workers. [Paired E3 partFT analysis](result_analysis.md#e3-partial-fine-tuning-results)
+
+| Recipe | Full macro (%) | PartFT macro (%) | PartFT − full macro (pp) | Full unseen (%) | PartFT unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 57.96 | 55.14 | −2.819 | 54.17 | 51.73 |
+| `lower-lr` | 57.06 | 52.84 | −4.225 | 53.50 | 49.57 |
+| `cosine40` | **58.21** | **55.99** | −2.219 | **54.18** | **52.50** |
+
 ## Implementation shared by the experiments
 
 ### Three windows enter one convolution together

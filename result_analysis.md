@@ -1,0 +1,570 @@
+# DCASE 2025 Task 1 result analysis
+
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2 and E3 partFT batches test updating only the modified weights. Recipe-level source links refer to the downloaded result tree. [Experiment plan](plan.md)
+
+## Evaluation setup
+
+- **Split and metrics.** All final scores use the 29,680 labeled development-test clips, including 19,780 from seen devices A–C and S1–S3 and 9,900 from unseen devices S4–S6. Macro accuracy averages the ten per-scene accuracies. Log loss averages negative log probability of the true class across clips. The fine-tuning runs use the 34,900-clip training split. [Official splits][splits] · [DCASE metrics][metrics]
+- **Matched architecture runs.** E0 evaluates the released `task1_1.ckpt` as-is. E1–E8 start from the same checkpoint and independently fine-tune with seeds 17, 29, and 43. The standard recipe uses 20 epochs, batch size 128, AdamW with weight decay $10^{-4}$, one warm-up epoch to $3\times10^{-4}$, cosine decay to $3\times10^{-5}$, frequency masking, and Freq-MixStyle. A low learning rate and warm-up limit the size of early updates to the inherited weights. Each run uses the final FP16 export for development-test scoring. [E0 settings](result/E0/run_info.json) · [E1 settings](result/E1/run_info.json)
+- **E0 and E1 comparison.** NTU reports 150 epochs with batch size 256, Adam, and MicIRP device impulse response augmentation. Its released script uses cosine decay with warm-up and selects the best accuracy against the development-test loader. E1 starts with the released weights and a fresh optimizer, uses TAU clips with frequency masking and Freq-MixStyle, and scores the fixed final epoch. The E1−E0 difference is the net effect of the local fine-tuning recipe on the original architecture. [NTU technical report][ntu-paper] · [Released training script][ntu-training]
+- **Paired uncertainty.** Match predictions by clip, scene, device, and recording location. Compute the mean paired change across the fitted seeds. For a 95% interval, draw 10,000 recording-location bootstrap samples within each scene, keeping each location's clips and device IDs together and using identical draws across models and seeds. Use NumPy's default generator with seed 2026 and sorted locations in checkpoint class order. The interval describes test-location uncertainty conditional on the fitted seeds. The sample SD reports spread across seeds.
+
+## Matched accuracy and device transfer
+
+| Experiment | Overall macro acc. (%) | Overall log loss | Seen acc. (%) | Unseen acc. (%) |
+| --- | ---: | ---: | ---: | ---: |
+| E0 | **60.36** | 1.1146 | 62.04 | 57.01 |
+| E1 | 59.35 ± 0.33 | 1.1416 | 61.13 | 55.80 |
+| E2 | 59.47 ± 0.39 | 1.1396 | 61.32 | 55.76 |
+| E3 | 57.91 ± 0.30 | 1.1721 | 59.74 | 54.26 |
+| E4 | 58.15 ± 0.17 | 1.1681 | 60.08 | 54.31 |
+| E5 | 57.80 ± 0.28 | 1.1822 | 59.91 | 53.59 |
+| E6 | 58.07 ± 0.25 | 1.1694 | 59.94 | 54.34 |
+| E7 | 59.20 ± 0.08 | 1.1430 | 61.12 | 55.38 |
+| E8 | **59.51 ± 0.25** | 1.1459 | 61.48 | 55.58 |
+
+*Table 1. Overall macro accuracy is mean ± sample SD across three fine-tuned seeds. E0 is a single evaluation. Subgroup accuracies and log loss are means.* E0's **60.36%** matches PM1's technical-report result to two decimals. E8 has the highest mean among the original 20-epoch runs at **59.51%**, with a +0.04 pp paired difference from E2. [E0 scores](result/E0/metrics.json) · [E2 summary](result/E2/summary.json) · [E7 summary](result/E7/summary.json) · [E8 summary](result/E8/summary.json)
+
+![E0 through E8 development-test macro accuracies and paired differences with recording-location intervals.](figures/final_report_e0_e8.png)
+
+*Figure 1. Panel A shows seed scores and the mean with sample SD. Panel B shows each mean paired change with a 95% recording-location bootstrap interval. Positive change favors the first experiment in each pair.*
+
+| Pair | Macro acc. Δ [95% CI] (pp) | Seen Δ (pp) | Unseen Δ (pp) | Log loss Δ |
+| --- | ---: | ---: | ---: | ---: |
+| E1 − E0 | −1.01 [−1.64, −0.35] | −0.90 | −1.21 | +0.0270 |
+| E2 − E1 | +0.11 [−0.08, +0.31] | +0.19 | −0.04 | −0.0020 |
+| E3 − E1 | −1.44 [−2.15, −0.77] | −1.40 | −1.54 | +0.0305 |
+| E4 − E1 | −1.20 [−1.91, −0.52] | −1.05 | −1.49 | +0.0265 |
+| E4 − E2 | −1.31 [−1.98, −0.66] | −1.24 | −1.45 | +0.0285 |
+| E4 − E3 | +0.24 [+0.02, +0.49] | +0.34 | +0.05 | −0.0040 |
+| E5 − E4 | −0.35 [−0.58, −0.13] | −0.17 | −0.72 | +0.0141 |
+
+*Table 2. Accuracy differences are in percentage points. Log loss is measured in nats per clip. Positive log-loss change means a worse score.*
+
+- **E1 versus E0.** Applying the project recipe to the unchanged model lowers macro accuracy by **1.01 pp** and increases log loss by **0.0270**. The decline is larger on unseen devices (−1.21 pp) than on seen devices (−0.90 pp). This drop motivates the E2 recipe follow-up below.
+- **E2 versus E1.** The mean change is **+0.11 pp**, with a paired interval of **[−0.08, +0.31] pp**. The gain is below the +0.5 pp target and two of the three seeds decline. Seen devices gain 0.19 pp and unseen devices change by −0.04 pp. Airport (+1.68 pp), tram (+1.54 pp), and pedestrian street (+1.23 pp) improve, while shopping mall (−2.42 pp) and bus (−1.49 pp) decline. Mean stem weight norms across seeds are 0.131, 0.146 and 2.195 for the short, medium and long maps, respectively. The small short- and medium-window weights motivate a scale ablation to test their contribution to predictions.
+- **E3 versus E1.** The hierarchy lowers macro accuracy by **1.44 pp** and increases log loss by **0.0305**. The seen and unseen declines are 1.40 and 1.54 pp. Device S6 drops from 52.42% to 48.46%. Public square (−5.77 pp) and pedestrian street (−3.03 pp) are the largest class losses. Shopping mall improves by 1.90 pp. After training, the full-resolution gate still carries about 96.2–97.1% of the fusion weight, and the mean first-epoch training loss is about 1.47 versus 0.89 in E1. These results point to two separate follow-up tests: preserve the full lane's five-tap kernels to measure the impact of cropping, and vary the gate initialization to test whether the coarse lanes can contribute more. The current experiment changes the kernels and introduces new lanes together.
+- **E4 versus E2 and E3.** Three windows recover **0.24 pp** when added to the hierarchy (E4−E3). This is mainly a seen-device gain (+0.34 pp versus +0.05 pp unseen). The combined model still trails the three-window model by **1.31 pp** and E1 by **1.20 pp**. The two-factor interaction, $(E4-E3)-(E2-E1)$, is **+0.13 pp** with a 95% interval of **[−0.11, +0.38] pp**. The observed partial recovery falls short of the planned improvement and gives limited evidence of a combined benefit.
+- **E5 versus E4.** The mean-only head reaches **57.80%** macro accuracy. It drops **0.35 pp** overall, with a 95% paired interval of **[−0.58, −0.13] pp**, and log loss rises by **0.0141**. All three seeds decline. The mean drop is slightly larger than the planned 0.30 pp tolerance, and the interval spans that threshold. Unseen devices lose **0.72 pp** (95% interval **[−1.08, −0.37] pp**), including 0.98 pp on S5. Street pedestrian improves by 2.47 pp and airport declines by 2.95 pp. This comparison measures removal of both the GRU and its mixer within the combined three-window hierarchy model.
+
+## Measured complexity and latency
+
+| Experiment | Parameters | FP16 bytes | Δ bytes vs E1 | Model MACs/clip | Δ MACs vs E1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E0 | 58,171 | 116,342 | +0 | 10,902,300 | +0 |
+| E1 | 58,171 | 116,342 | +0 | 10,902,300 | +0 |
+| E2 | 58,297 | 116,594 | +252 | 11,966,748 | +1,064,448 |
+| E3 | 61,111 | 122,222 | +5,880 | 12,212,316 | +1,310,016 |
+| E4 | 61,237 | 122,474 | +6,132 | 13,276,764 | +2,374,464 |
+| E5 | 45,492 | 90,984 | −25,358 | 12,835,932 | +1,933,632 |
+| E6 | 50,293 | 100,586 | −15,756 | 12,970,332 | +2,068,032 |
+| E7 | 43,467 | 86,934 | −29,408 | 10,478,156 | −424,144 |
+| E8 | 42,552 | 85,104 | −31,238 | 11,525,916 | +623,616 |
+
+*Table 3. Counts measured on the FP16 model exports. All nine experiments fit the Task 1 caps of 128,000 parameter bytes and 30,000,000 model MACs per one-second clip under this convention.* [DCASE complexity procedure][complexity] · [E7 measured costs](result/E7/seed_17/complexity.json) · [E8 measured costs](result/E8/seed_17/complexity.json)
+
+- **Model scope.** Count parameter storage as tensor elements times bytes per element. Use `torchinfo==1.8.0` on one feature tensor and add the four-term fusion costs, 1,105,920 MACs in E3–E6 and 1,792 in E7. Record the pooling work and resize traffic separately. E3–E6 perform about 0.50 million average-pool scalar operations and up to 1.11 million max-pool comparisons per clip.
+- **Readout savings.** Compared with E4, E5 removes 15,745 parameters, saves **31,490 FP16 bytes (25.7%)**, and saves **440,832 model MACs per clip (3.3%)**. E4, E5 and E6 have 5,526, 37,016 and 27,414 bytes of storage headroom, respectively.
+- **Waveform frontend.** The dense mel projections do 34,611,456 MACs for one window and 103,834,368 for three windows, plus FFT work. This cost is tracked separately from network MACs and included in measured waveform-to-logits latency. Sparse mel projection is a possible implementation improvement. The reported cost and latency establish performance on the experimental GPU.
+
+| Experiment | Train (s/seed) | Test pass (s) | Single median (ms) | Single p95 (ms) | Frontend median (ms) | Network median (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E0 | 0.00 | 66.21 | 1.705 | 1.746 | 0.236 | 1.423 |
+| E1 | 153.10 | 46.36 | 1.703 | 1.739 | 0.232 | 1.424 |
+| E2 | 156.68 | 45.36 | 2.023 | 2.058 | 0.480 | 1.492 |
+| E3 | 211.67 | 47.91 | 2.816 | 2.866 | 0.273 | 2.489 |
+| E4 | 213.95 | 43.85 | 3.018 | 3.052 | 0.502 | 2.466 |
+| E5 | 211.71 | 42.59 | 2.808 | 2.850 | 0.501 | 2.258 |
+| E6 | 214.73 | 45.80 | 2.931 | 2.970 | 0.477 | 2.402 |
+| E7 | 152.26 | 47.10 | 1.819 | 1.871 | 0.255 | 1.516 |
+| E8 | 154.26 | 49.46 | 1.775 | 1.811 | 0.468 | 1.261 |
+
+*Table 4. Measured on one NVIDIA H200 using PyTorch 2.7.1 with CUDA 11.8. Training time is the sum of 20 epoch-loop times per seed. Development-test wall time includes reading WAVs, feature computation and inference with batch size 128. The batch-one benchmark uses 30 warm-up clips and 200 timed clips selected with the same seed. It starts from an in-memory waveform and includes host-to-device transfer. Medians and p95 values are averages of the per-seed statistics for E1–E8.* [E1 benchmark](backup/E1_finetune_NTU.ipynb) · [E7 timing](result/E7/seed_17/timing.json) · [E8 timing](result/E8/seed_17/timing.json)
+
+- **Practical cost.** Compared with E1, the single-clip median latency rises about 19% for E2, 65% for E3 and 77% for E4. The three-window models spend more time in the frontend. E3–E6 spend more time in the network, which includes the extra convolution, pooling and resize kernels. Compared with E4, E5 reduces single-clip median latency from 3.018 to 2.808 ms (7.0%) and network median latency from 2.466 to 2.258 ms. The bulk evaluation times include shared-filesystem I/O and depend on cache state.
+- **Training budget.** E1–E8 take roughly 2.5–3.6 minutes per seed for the epoch loops on this H200, plus cache setup, export, scoring and profiling. The epoch-loop totals across 24 fine-tunes add to 73.4 minutes. The A100 ranges in the proposal are planning estimates.
+
+## GRU-32 trade-off for E4 (E6 versus E4 and E5)
+
+| Pair | Macro acc. Δ [95% CI] (pp) | Parameters Δ | FP16 storage Δ | Model MACs Δ per clip | Single-clip median Δ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E6 − E4 (GRU-64) | −0.086 [−0.197, +0.023] | −10,944 | −21,888 B (−17.9%) | −306,432 (−2.3%) | −0.087 ms (−2.9%) |
+| E6 − E5 (mean only) | +0.265 [+0.005, +0.528] | +4,801 | +9,602 B (+10.6%) | +134,400 (+1.0%) | +0.123 ms (+4.4%) |
+
+*Table 5. Original 20-epoch runs with three DataLoader workers. Differences use unrounded three-seed means. Accuracy intervals reflect test-location uncertainty conditional on the fitted seeds.*
+
+- **Accuracy.** E6 trails E4 in all three matched seeds, with a mean drop within the planned 0.30 pp tolerance and essentially stable unseen-device accuracy (54.34% versus 54.31%). The overall interval includes zero. E6 improves over E5 in all three seeds. Most of the gain comes from unseen devices (+0.75 pp, 95% CI [+0.37, +1.14] pp). Overall log loss is 1.1694 for E6, close to E4's 1.1681 and lower than E5's 1.1822. [E4 summary](result/E4/summary.json) · [E5 summary](result/E5/summary.json) · [E6 summary](result/E6/summary.json)
+- **Parameter and MAC savings.** The GRU has $3H(16+H+2)$ parameters, including both bias vectors. Reducing $H$ from 64 to 32 cuts it from 15,744 to 4,800 parameters. Under the profiler's convention, the 28 recurrent steps account for the 306,432-MAC reduction from E4. E6 adds 4,800 recurrent parameters and one mixer parameter to E5. [Measured E6 complexity](result/E6/seed_17/complexity.json)
+- **Latency.** E6's 2.931 ms waveform-to-logits median is between E4's 3.018 ms and E5's 2.808 ms. Network medians follow the same order (2.402, 2.466 and 2.258 ms, respectively). The three experiments share the frontend, and the small differences in frontend timing reflect run-to-run variation. These are H200 measurements. [E4 timing](result/E4/seed_17/timing.json) · [E5 timing](result/E5/seed_17/timing.json) · [E6 timing](result/E6/seed_17/timing.json)
+
+## Frequency hierarchy and mean-only readout
+
+| Pair | Macro acc. Δ [95% CI] (pp) | Parameters Δ | FP16 storage Δ | Model MACs Δ per clip | Batch-one median Δ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E7 − E1 | −0.15 [−0.30, 0.00] | −14,704 | −29,408 B (−25.3%) | −424,144 (−3.9%) | +0.117 ms (+6.9%) |
+| E8 − E2 | +0.04 [−0.24, +0.31] | −15,745 | −31,490 B (−27.0%) | −440,832 (−3.7%) | −0.248 ms (−12.3%) |
+
+*Table 6. Original 20-epoch runs. Differences use unrounded means. Percent changes use the control's value as the denominator. Accuracy intervals are paired by recording location conditional on the fitted seeds.*
+
+- **E7 accuracy.** Macro accuracy is 59.20% versus 59.35% for E1. The mean change of −0.15 pp falls within the planned 0.30 pp tolerance. The paired interval reaches zero and the tolerance boundary. Seen devices are within 0.02 pp, while unseen devices decline by **0.42 pp** (95% CI [−0.64, −0.20] pp). S4, S5 and S6 all decline. Log loss rises by 0.0014. [E1 results](result/E1/summary.json) · [E7 results](result/E7/summary.json)
+- **E7 complexity and latency.** The 1,040-parameter frequency branch replaces a 15,744-parameter GRU. E7 has **43,467 parameters, 86,934 FP16 bytes and 10,478,156 model MACs** per clip, with 41,066 bytes of storage headroom. Its batch-one waveform-to-logits median is **1.819 ms versus 1.703 ms** for E1, and network-only latency is 1.516 versus 1.424 ms. All three E7 medians are higher than their seed-matched E1 medians. Small pooling, resize and convolution operations are candidates for profiling the latency difference. [E1 timing](result/E1/seed_17/timing.json) · [E7 timing](result/E7/seed_17/timing.json) · [E7 complexity](result/E7/seed_17/complexity.json)
+- **E7 branch use.** The FP16 exports set the direct-path mixer to 1.0000, 1.0010 and 1.0010 for seeds 17, 29 and 43. The resulting frequency-branch coefficients are 0 and about −0.001 for the other two seeds, and 97.1–97.2% of the hierarchy's gate weight goes to the full-resolution lane. These weights make a branch-bypass test the first priority for determining how much the hierarchy contributes. [Seed 17 export](result/E7/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/seed_43/model_fp16.pt)
+- **E8 versus E2.** The mean-only model reaches 59.51%, with a small +0.04 pp overall difference and an interval spanning zero. Unseen-device accuracy changes by −0.18 pp (95% CI [−0.59, +0.20] pp), and log loss rises by 0.0063. E8 has the smallest parameter storage overall and the fastest batch-one latency of the three-window models. It takes 1.775 ms versus 2.023 ms for E2. [E2 results](result/E2/summary.json) · [E8 results](result/E8/summary.json) · [E8 timing](result/E8/seed_17/timing.json)
+- **Effect of ConvT on the GRU ablation.** Removing the GRU and mixer changes macro accuracy by −0.35 pp with the four-lane ConvTs (E5−E4) and +0.04 pp with the original ConvTs (E8−E2). The difference of these changes is **−0.40 pp** (95% CI [−0.67, −0.10] pp). The penalty for using the mean alone is larger with the four-lane ConvTs under this recipe. [E4 results](result/E4/summary.json) · [E5 results](result/E5/summary.json) · [E8 results](result/E8/summary.json)
+
+## Late training behavior
+
+Mean training cross-entropy from epochs 11–15 to 16–20 fell from 0.9593 to 0.9402 for E6, from 0.8388 to 0.8256 for E7, and from 0.8338 to 0.8217 for E8. The later E6–E8 recipe batches also scored 40-epoch exports. [E6 recipe results](#e6-final-recipe-results) · [E7 recipe results](#e7-final-recipe-results) · [E8 recipe results](#e8-final-recipe-results)
+
+## E2 recipe and execution-mode results
+
+The seed-17 training-location pilot favored `lower-lr` at **81.62%** macro accuracy and **0.4857** log loss. `reference20` scored 80.11% and `cosine40` scored 78.59% on the same holdout. The checkpoint inherits training on the official split, including those locations. Use the pilot as an adaptation check and development-test for the final comparison. [Pilot scores](result/E2/pilots/recipe_comparison.csv)
+
+| E2 recipe | Epochs per seed | `final` macro accuracy | `final_paral` macro accuracy | Parallel − serial, 95% CI (pp) | Unseen accuracy, serial → parallel | Log loss, serial → parallel |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 20 | 59.47% | 59.57% | +0.107 [−0.110, +0.314] | 55.76% → 55.84% | 1.1396 → 1.1443 |
+| `lower-lr` | 20 | 59.71% | 59.62% | −0.088 [−0.272, +0.097] | 56.23% → 56.08% | 1.1227 → 1.1343 |
+| `cosine40` | 40 | 59.59% | 59.67% | +0.074 [−0.095, +0.249] | 55.76% → 56.07% | 1.1423 → 1.1454 |
+
+*Table 7. Means across seeds 17, 29, and 43 on development-test. The paired intervals use the recording-location bootstrap described above. The completed parallel download is stored locally under `final_paral 2/`.* [Serial recipe results](result/E2/recipe_comparison.csv) · [Parallel recipe results](result/E2/final_paral%202/recipe_comparison.csv)
+
+- In `final`, `lower-lr` gains **0.247 pp overall** (95% CI [+0.002, +0.475]) and **0.468 pp on unseen devices** (95% CI [+0.098, +0.802]) over `reference20`. Overall log loss falls by **0.0169**. The lower rate gives the best log loss and unseen-device accuracy in both execution modes. In the parallel batch, `cosine40` leads it by **0.045 pp** in overall macro accuracy (95% CI [−0.272, +0.358]) at twice the epochs. [Serial lower-LR summary](result/E2/lower-lr/summary.json) · [Parallel lower-LR summary](result/E2/final_paral%202/lower-lr/summary.json)
+- The serial and parallel batches match on H200 hardware, seeds, checkpoint, split hashes, model, and recipe settings. Serial training uses three DataLoader workers per trainer and parallel training uses zero. First-epoch losses match across all nine pairs, with differences appearing later. The loader change can affect how the augmentation draws consume the random sequence. Parallel-versus-serial score changes therefore include a training-pipeline difference. [Serial run settings](result/E2/reference20/run_info.json) · [Parallel worker log](result/E2/final_paral%202/batches/run-0t3gs5mz/reference20.log)
+
+### E2 runtime
+
+| Timing measure | Value |
+| --- | ---: |
+| Serial total epoch-loop time across nine fits | 31.73 min |
+| Parallel epoch-loop time inside its longest worker, `cosine40` | 33.79 min |
+| Parallel wall time through the last training export | 34.46 min |
+| Parallel wall time including scoring | 43.15 min |
+| Parallel sampled peak GPU memory | 8.13 GiB |
+
+The parallel batch used one H200 and four allocated CPU cores with a warm feature cache. `cosine40` took about **26 s/epoch** with three workers active and about **7.9 s/epoch** after the other workers finished. Its epoch time alone exceeded the sum of the old serial epoch loops. The old batch records epoch loops and bulk evaluation times. A matched end-to-end speedup needs the elapsed time of its entire training-and-scoring cell. [Parallel timing and resources](result/E2/final_paral%202/training_timing.json) · [Parallel `cosine40` history after the other workers exited](result/E2/final_paral%202/cosine40/seed_43/training_history.csv)
+
+## E1 and E3 parallel recipe results
+
+The two parallel batches cover 18 fits across three recipes and seeds 17, 29, and 43. E1 and E3 share the 8,192-sample frontend, the GRU-64 readout, the starting checkpoint, and the training and test splits. E3 replaces the grouped convolution pairs in three ConvTs with the four-lane hierarchy. Each matched recipe uses the same learning-rate schedule, augmentation, and precision in both models. [E1 recipe results](result/E1/final_paral/recipe_comparison.csv) · [E3 recipe results](result/E3/final_paral/recipe_comparison.csv)
+
+| Model | Recipe | Macro accuracy (%) | Seen-device accuracy (%) | Unseen-device accuracy (%) | Log loss ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| E1 | `reference20` | 59.36 ± 0.24 | 61.15 | 55.78 | 1.1463 |
+| E1 | `lower-lr` | **59.67 ± 0.16** | 61.47 | 56.09 | **1.1275** |
+| E1 | `cosine40` | 59.31 ± 0.22 | 61.22 | 55.50 | 1.1532 |
+| E3 | `reference20` | 57.96 ± 0.02 | 59.85 | 54.17 | **1.1703** |
+| E3 | `lower-lr` | 57.06 ± 0.12 | 58.85 | 53.50 | 1.2026 |
+| E3 | `cosine40` | **58.21 ± 0.27** | 60.23 | 54.18 | 1.1710 |
+
+*Table 8. Development-test macro accuracy is the mean ± sample SD across three seeds. The other scores are three-seed means.*
+
+### Effect of the schedule within each model
+
+| Model and recipe change | Macro accuracy Δ [95% CI] (pp) | Seen Δ (pp) | Unseen Δ (pp) | Log loss Δ |
+| --- | ---: | ---: | ---: | ---: |
+| E1 `lower-lr` − `reference20` | +0.32 [+0.08, +0.56] | +0.33 | +0.30 | −0.0188 |
+| E1 `cosine40` − `reference20` | −0.05 [−0.27, +0.18] | +0.07 | −0.29 | +0.0069 |
+| E3 `lower-lr` − `reference20` | −0.89 [−1.24, −0.52] | −1.00 | −0.67 | +0.0322 |
+| E3 `cosine40` − `reference20` | +0.26 [−0.01, +0.51] | +0.38 | +0.01 | +0.0007 |
+
+*Table 9. Paired recording-location intervals conditional on the fitted seeds. Positive log-loss change means a worse score.*
+
+- **E1 benefits from the lower rate.** All three seed gains are positive (+0.25 to +0.41 pp), and both overall and unseen-device log loss improve. Unseen-device accuracy rises by 0.30 pp, with a 95% interval of [−0.07, +0.66] pp. Tram (+2.07 pp) and airport (+2.01 pp) have the largest scene gains. Metro declines by 2.54 pp. E2's parallel batch also favored the lower rate by log loss, with a smaller +0.05 pp macro accuracy change. [E1 lower-LR scores](result/E1/final_paral/lower-lr/summary.json) · [E2 parallel recipe scores](result/E2/final_paral%202/recipe_comparison.csv)
+- **The lower rate hurts E3 in every seed.** The overall losses are 0.77 to 1.01 pp across seeds. All three unseen devices decline, led by S4 (−0.77 pp) and S5 (−0.75 pp). The unseen-group change is −0.67 pp (95% CI [−1.27, −0.06] pp). Public square shows the largest scene decline (−4.75 pp). E3 also finishes with higher mean training loss under `lower-lr` (1.0027 versus 0.9428), consistent with weaker adaptation under this 20-epoch recipe. [E3 lower-LR results](result/E3/final_paral/lower-lr/summary.json) · [E3 reference results](result/E3/final_paral/reference20/summary.json)
+- **E3's longer cosine schedule recovers some accuracy.** `cosine40` gives E3 its highest macro mean at **58.21%**, with almost all of its gain over `reference20` on seen devices (+0.38 pp versus +0.01 pp unseen). The overall interval includes zero, and log loss is nearly identical. The 40-epoch run extends training and stretches the cosine decay. `reference20` remains the shorter E3 comparison recipe. [E3 cosine40 results](result/E3/final_paral/cosine40/summary.json)
+
+### ConvT hierarchy under matched recipes
+
+| Matched recipe | E3 − E1 macro accuracy [95% CI] (pp) | E3 − E1 unseen accuracy (pp) | E3 − E1 log loss |
+| --- | ---: | ---: | ---: |
+| `reference20` | −1.40 [−2.03, −0.80] | −1.61 | +0.0240 |
+| `lower-lr` | −2.61 [−3.38, −1.85] | −2.59 | +0.0750 |
+| `cosine40` | −1.10 [−1.72, −0.50] | −1.32 | +0.0178 |
+
+*Table 10. Each row compares the same recipe and matched seeds. E3 trails E1 in all nine seed-matched comparisons.*
+
+The lower rate widens the E3 accuracy deficit relative to E1 by **1.21 pp** (95% CI [−1.62, −0.77] pp), calculated as the recipe change in E3 minus the same change in E1. The corresponding change for `cosine40` narrows the deficit by **0.30 pp** (95% CI [+0.02, +0.57] pp). These are responses of the tested ConvT replacement, including its cropped kernels and new lanes. Under every recipe, E3 consumes 5,880 more FP16 bytes and 1,310,016 more model MACs per clip than E1. [E1 measured costs](result/E1/final_paral/reference20/seed_17/complexity.json) · [E3 measured costs](result/E3/final_paral/reference20/seed_17/complexity.json)
+
+### E1 and E3 runtime
+
+| Parallel batch | Training wall time (min) | Bulk scoring passes (min) | Training and scoring wall time (min) | Sampled GPU peak (GiB) |
+| --- | ---: | ---: | ---: | ---: |
+| E1 | 76.32 | 35.41 | 112.26 | 18.99 |
+| E3 | 82.48 | 32.54 | 115.55 | 18.99 |
+
+*Table 11. Each batch contains nine fits. Both logs record H200 hardware on the same host, six allocated CPU cores, zero DataLoader workers per trainer, and a warm feature cache. Bulk scoring sums the nine recorded evaluation passes. Wall time also includes setup, profiling, and packaging.* [E1 runtime](result/E1/final_paral/training_timing.json) · [E3 runtime](result/E3/final_paral/training_timing.json)
+
+The memory samples cover the entire GPU and can include other active processes. E3's `cosine40` averaged about 73 seconds per epoch over the first five epochs and 11 seconds over the final five. That change is consistent with contention easing as workers finished. These timings describe the recorded parallel batches. An isolated speed comparison requires matched serial and parallel runs with the same loader settings and one notebook active at a time. [Early E3 training history](result/E3/final_paral/cosine40/seed_17/training_history.csv) · [Late E3 training history](result/E3/final_paral/cosine40/seed_43/training_history.csv)
+
+## E4 and E5 final recipe results
+
+Both `final` batches fine-tuned their complete models from the same NTU checkpoint and scored seeds 17, 29, and 43 on the same development-test clips. They use the same three-window frontend and ConvT hierarchy. E4 retains the GRU-64 and learned mixer. E5 uses the direct mean path. Both used zero DataLoader workers. [E4 recipe results](result/E4/recipe_comparison.csv) · [E5 recipe results](result/E5/recipe_comparison.csv)
+
+| Model | Recipe | Macro accuracy (%) | Seen accuracy (%) | Unseen accuracy (%) | Log loss ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| E4 | `reference20` | 58.13 ± 0.21 | 60.05 | 54.28 | 1.1673 |
+| E4 | `lower-lr` | 57.16 ± 0.13 | 58.86 | 53.75 | 1.2034 |
+| E4 | `cosine40` | **58.61 ± 0.17** | 60.64 | 54.54 | **1.1596** |
+| E5 | `reference20` | 57.91 ± 0.14 | 59.91 | 53.92 | 1.1763 |
+| E5 | `lower-lr` | 56.87 ± 0.24 | 58.65 | 53.32 | 1.2126 |
+| E5 | `cosine40` | **58.38 ± 0.23** | 60.51 | 54.14 | **1.1682** |
+
+*Table 12. Macro accuracy is mean ± sample SD across three seeds. Other scores are three-seed means.*
+
+### Schedule effects
+
+| Model and recipe change | Macro accuracy Δ [95% CI] (pp) | Seen Δ (pp) | Unseen Δ (pp) | Log loss Δ |
+| --- | ---: | ---: | ---: | ---: |
+| E4 `lower-lr` − `reference20` | −0.97 [−1.40, −0.54] | −1.19 | −0.53 | +0.0361 |
+| E4 `cosine40` − `reference20` | +0.48 [+0.19, +0.76] | +0.59 | +0.26 | −0.0077 |
+| E5 `lower-lr` − `reference20` | −1.04 [−1.44, −0.63] | −1.26 | −0.60 | +0.0363 |
+| E5 `cosine40` − `reference20` | +0.48 [+0.13, +0.82] | +0.60 | +0.23 | −0.0081 |
+
+*Table 13. Paired recording-location intervals conditional on the fitted seeds.*
+
+`cosine40` improved overall accuracy in all six seed pairs and gave both models their lowest log loss. Its unseen-device gains were smaller, with intervals that include zero. Lowering the rate hurt all six seed pairs. Public-square accuracy fell by **5.10 pp** in E4 and **4.78 pp** in E5 under `lower-lr`. The gain from `cosine40` differed by less than 0.01 pp between the two models (E5 minus E4 change, 95% CI [−0.27, +0.27] pp), so the observed schedule responses were similar. [E4 cosine40 summary](result/E4/cosine40/summary.json) · [E5 cosine40 summary](result/E5/cosine40/summary.json)
+
+### Readout comparison
+
+| Matched recipe | E5 − E4 macro accuracy [95% CI] (pp) | E5 − E4 unseen accuracy [95% CI] (pp) | E5 − E4 log loss |
+| --- | ---: | ---: | ---: |
+| `reference20` | −0.22 [−0.40, −0.03] | −0.36 [−0.68, −0.06] | +0.0090 |
+| `lower-lr` | −0.28 [−0.47, −0.09] | −0.43 [−0.73, −0.13] | +0.0092 |
+| `cosine40` | −0.22 [−0.43, −0.01] | −0.39 [−0.73, −0.06] | +0.0086 |
+
+*Table 14. E5 uses the mean-only readout. Each row compares the same recipe and matched seeds.*
+
+The overall mean loss from removing the GRU and mixer falls within the planned **0.30 pp** tolerance for all three recipes. The intervals allow larger losses, and unseen-device accuracy falls by **0.36–0.43 pp**. E5 saves **31,490 FP16 parameter bytes (25.7%)** and **440,832 model MACs per clip (3.3%)**. In the `cosine40` comparison, measured batch-one H200 latency falls from **2.960 ms to 2.768 ms**. E5 offers a smaller, faster readout, while E4 retains the accuracy advantage under the matched schedules. [E4 complexity](result/E4/cosine40/seed_17/complexity.json) · [E5 complexity](result/E5/cosine40/seed_17/complexity.json)
+
+### Recorded runtime and recovery
+
+| Final batch | Fresh training wall time (min) | Epoch loops (min) | Bulk scoring passes (min) | Scoring retry wall time (min) |
+| --- | ---: | ---: | ---: | ---: |
+| E4 | 94.47 | 94.09 | 22.19 | 7.37 |
+| E5 | 94.22 | 93.82 | 22.45 | 7.38 |
+
+Each notebook trained nine fits on an H200 with four allocated CPU cores and a warm feature cache. Both fresh timing records end at completed FP16 exports, and later attempts reused the exports to finish scoring. The retry timings cover only those attempts. Bulk scoring sums the nine saved evaluation passes. The sampled whole-device memory peak was **6.99 GiB** in both fresh batches. [E4 fresh timing](result/E4/training_timing.json) · [E4 retry](result/E4/batches/run-_3ebi3yu/training_timing.json) · [E5 fresh timing](result/E5/training_timing.json) · [E5 retry](result/E5/batches/run-b2vixxnw/training_timing.json)
+
+## E6 final recipe results
+
+E6 fine-tuned the full GRU-32 model from `task1_1.ckpt` for seeds 17, 29, and 43. E4, E5, and E6 share the three-window frontend and ConvT hierarchy. Within each recipe they use the same splits, optimizer, schedule, augmentations, and starting checkpoint. E6 used **three DataLoader workers** and the E4/E5 recipe batches used **zero**. That difference can affect augmentation draws and throughput. [E6 recipe results](result/E6/recipe_comparison.csv) · [E6 run settings](result/E6/reference20/run_info.json) · [E4 run settings](result/E4/reference20/run_info.json) · [E5 run settings](result/E5/reference20/run_info.json)
+
+### E6 schedule effects
+
+| Recipe | Macro accuracy (%) | Seen accuracy (%) | Unseen accuracy (%) | Log loss ↓ | Epoch loop per seed (min) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.07 ± 0.25 | 59.94 | 54.34 | 1.1694 | 3.65 |
+| `lower-lr` | 57.07 ± 0.04 | 58.80 | 53.62 | 1.1989 | 3.65 |
+| `cosine40` | **58.44 ± 0.19** | 60.48 | 54.35 | **1.1657** | 7.29 |
+
+*Table 15. Macro accuracy is mean ± sample SD across three seeds. Other values are three-seed means.*
+
+| Recipe change | Macro accuracy Δ [95% CI] (pp) | Seen Δ [95% CI] (pp) | Unseen Δ [95% CI] (pp) | Log loss Δ |
+| --- | ---: | ---: | ---: | ---: |
+| `lower-lr` − `reference20` | −0.99 [−1.42, −0.56] | −1.13 [−1.53, −0.71] | −0.72 [−1.39, −0.07] | +0.0295 |
+| `cosine40` − `reference20` | +0.37 [−0.05, +0.77] | +0.55 [+0.09, +0.98] | +0.01 [−0.55, +0.57] | −0.0037 |
+
+*Table 16. Intervals use paired recording-location draws conditional on the fitted seeds.*
+
+`cosine40` improved macro accuracy by **0.22–0.58 pp** across the three seeds and gave E6 its lowest log loss. The mean gain was **0.37 pp**, with a **0.55 pp** gain on seen devices and a **0.01 pp** gain on unseen devices. The overall interval spans zero. Extending the schedule from 20 to 40 epochs increased the mean epoch-loop time from **3.65 to 7.29 min per seed**. `lower-lr` lost **0.99 pp** overall and **0.72 pp** on unseen devices. Public-square accuracy fell by **5.15 pp**, similar to the drop in E4 and E5. [E6 cosine40 summary](result/E6/cosine40/summary.json) · [E6 lower-LR summary](result/E6/lower-lr/summary.json)
+
+### GRU-32 versus GRU-64 and mean-only
+
+| Recipe | E6 compared with | Macro accuracy Δ [95% CI] (pp) | Unseen accuracy Δ [95% CI] (pp) | Log loss Δ |
+| --- | --- | ---: | ---: | ---: |
+| `reference20` | E4 | −0.06 [−0.30, +0.18] | +0.06 [−0.32, +0.41] | +0.0021 |
+| `reference20` | E5 | +0.16 [−0.09, +0.41] | +0.42 [+0.09, +0.74] | −0.0069 |
+| `lower-lr` | E4 | −0.08 [−0.28, +0.11] | −0.13 [−0.42, +0.14] | −0.0045 |
+| `lower-lr` | E5 | +0.20 [+0.03, +0.37] | +0.30 [+0.04, +0.54] | −0.0137 |
+| `cosine40` | E4 | −0.17 [−0.41, +0.05] | −0.19 [−0.57, +0.16] | +0.0061 |
+| `cosine40` | E5 | +0.05 [−0.17, +0.24] | +0.21 [−0.12, +0.50] | −0.0025 |
+
+*Table 17. Each row gives E6 minus the listed control at the same recipe, seeds, and evaluation clips. The batches used different DataLoader worker counts.*
+
+E6's mean macro accuracy fell between E4 and E5 under all three recipes. At `cosine40`, E6 was **0.17 pp below E4** and **0.05 pp above E5**. Both intervals span zero, and the E6–E4 interval allows a loss greater than the planned **0.30 pp** tolerance. E6's three `reference20` prediction files exactly match its original runs. The original three-worker E4–E6 runs provide the cleanest 20-epoch comparison of the readouts. E6 was **0.09 pp below E4** overall, with similar unseen-device accuracy, and **0.27 pp above E5** overall and **0.75 pp above it** on unseen devices. [Original readout comparison](#gru-32-trade-off-for-e4-e6-versus-e4-and-e5) · [E6 reference20 archive](result/E6/reference20/E6_final_reference20_analysis.zip)
+
+| Model and readout | FP16 parameter bytes | Model MACs/clip | Waveform-to-logits (ms) | Network only (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| E4 · GRU-64 | 122,474 | 13,276,764 | 2.960 | 2.423 |
+| E6 · GRU-32 | 100,586 | 12,970,332 | 3.005 | 2.458 |
+| E5 · mean only | 90,984 | 12,835,932 | 2.768 | 2.231 |
+
+*Table 18. Costs are constant across recipes. Latencies are means of the three per-seed batch-one medians for `cosine40` exports on H200.*
+
+E6 saves **21,888 FP16 bytes (17.9%)** and **306,432 model MACs (2.3%)** versus E4. Relative to E5, it adds **9,602 bytes (10.6%)** and **134,400 MACs (1.0%)**. It meets both Task 1 cost limits. The small E6–E4 latency difference changes direction between the original matched runs and `cosine40`. E5 had the lowest measured latency for each of the three recipes. [E6 complexity](result/E6/cosine40/seed_17/complexity.json) · [E6 timing](result/E6/cosine40/seed_17/timing.json)
+
+### E6 training and scoring time
+
+On one H200 with four allocated CPU cores and a warm feature cache, the nine fits took **44.06 minutes** to FP16 exports, including **43.76 minutes** in epoch loops. Training and scoring took **50.51 minutes** end to end. The nine bulk scoring passes summed to **6.02 minutes**, and sampled whole-device memory peaked at **3.47 GiB**. The saved E4/E5 batches took about **94 minutes** to export with zero loader workers. In the original three-worker runs, all three models took **3.53–3.58 minutes** per 20-epoch seed in the epoch loop. The later wall times reflect both the model and the execution conditions. [E6 batch timing](result/E6/training_timing.json) · [Original E4 settings](result/E4/run_info.json) · [Original E5 settings](result/E5/run_info.json) · [Original E6 settings](result/E6/run_info.json)
+
+## E7 final recipe results
+
+E7 fine-tuned all parameters from `task1_1.ckpt` for seeds 17, 29, and 43. It uses one log-mel window and keeps E1’s convolutional trunk. Its readout mixes a direct frequency mean with a frequency hierarchy in place of the GRU branch. The E7 `final` runs used three DataLoader workers. The saved E1 `final_paral` runs used zero workers and trained recipes concurrently. The splits, seeds, checkpoint, and recipe settings match. [E7 recipe results](result/E7/recipe_comparison.csv) · [E7 run settings](result/E7/lower-lr/run_info.json) · [E1 run settings](result/E1/final_paral/lower-lr/run_info.json)
+
+### E7 schedule effects
+
+| Recipe | Macro accuracy (%) | Seen accuracy (%) | Unseen accuracy (%) | Log loss ↓ | Epoch loop per seed (min) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.20 ± 0.08 | 61.12 | 55.38 | 1.1430 | 2.59 |
+| `lower-lr` | **59.65 ± 0.07** | 61.35 | **56.25** | **1.1254** | 2.59 |
+| `cosine40` | 59.36 ± 0.19 | 61.20 | 55.67 | 1.1584 | 5.18 |
+
+*Table 19. Macro accuracy is mean ± sample SD across seeds. Other values are three-seed means.*
+
+| Recipe change | Macro accuracy Δ [95% CI] (pp) | Seen Δ [95% CI] (pp) | Unseen Δ [95% CI] (pp) | Log loss Δ |
+| --- | ---: | ---: | ---: | ---: |
+| `lower-lr` − `reference20` | +0.45 [+0.14, +0.74] | +0.24 [−0.04, +0.51] | +0.87 [+0.37, +1.35] | −0.0176 |
+| `cosine40` − `reference20` | +0.15 [−0.11, +0.41] | +0.08 [−0.18, +0.34] | +0.29 [−0.13, +0.67] | +0.0154 |
+| `lower-lr` − `cosine40` | +0.30 [−0.03, +0.60] | +0.15 [−0.19, +0.48] | +0.58 [+0.10, +1.04] | −0.0330 |
+
+*Table 20. The paired intervals resample recording locations conditional on the fitted seeds.*
+
+`lower-lr` improved macro accuracy in all three seeds by **0.44–0.46 pp** over `reference20`. Unseen-device accuracy rose by **0.87 pp**, with gains on S4 (**+1.28 pp**), S5 (**+0.86 pp**), and S6 (**+0.47 pp**). The largest scene gains were shopping mall (**+2.72 pp**) and airport (**+2.44 pp**). `cosine40` gained **0.15 pp** overall, with an interval spanning zero and higher log loss. `lower-lr` finished with higher unseen-device accuracy and lower log loss than `cosine40`, using about half the epoch-loop time. The three `reference20` runs reproduced the original E7 FP16 model tensors and predictions exactly. [E7 lower-LR summary](result/E7/lower-lr/summary.json) · [E7 cosine40 summary](result/E7/cosine40/summary.json) · [E7 reference20 archive](result/E7/reference20/E7_final_reference20_analysis.zip)
+
+### E7 versus the E1 GRU control
+
+| Recipe | E7 − E1 macro accuracy [95% CI] (pp) | E7 − E1 unseen accuracy [95% CI] (pp) | E7 − E1 log loss |
+| --- | ---: | ---: | ---: |
+| `reference20` | −0.15 [−0.37, +0.06] | −0.40 [−0.70, −0.11] | −0.0033 |
+| `lower-lr` | −0.02 [−0.20, +0.14] | +0.16 [−0.15, +0.47] | −0.0021 |
+| `cosine40` | +0.05 [−0.18, +0.27] | +0.17 [−0.18, +0.49] | +0.0052 |
+
+*Table 21. Comparisons match the recipe, seeds, and clips. The execution mode and DataLoader worker count differ between E1 and E7.*
+
+At `lower-lr`, E7’s **59.65%** macro accuracy was within **0.02 pp** of E1’s **59.67%**. Its **56.25%** unseen-device accuracy was **0.16 pp** higher, with an interval spanning zero. The original same-loader 20-epoch comparison remains the most direct structural test. There, E7 was **0.15 pp** behind E1 overall and **0.42 pp** behind on unseen devices. [Original readout comparison](#frequency-hierarchy-and-mean-only-readout) · [E1 lower-LR summary](result/E1/final_paral/lower-lr/summary.json)
+
+E7 uses **86,934 FP16 parameter bytes** and **10,478,156 model MACs per clip**, saving **25.3% of parameter storage** and **3.9% of model MACs** versus E1. At `lower-lr`, the mean batch-one waveform-to-logits median was **1.817 ms** for E7 versus **1.757 ms** for E1. Network-only medians were **1.520 ms** and **1.437 ms**, respectively. The original matched runs also measured slightly higher latency for E7. [E7 complexity](result/E7/lower-lr/seed_17/complexity.json) · [E7 timing](result/E7/lower-lr/seed_17/timing.json) · [E1 timing](result/E1/final_paral/lower-lr/seed_17/timing.json)
+
+### Frequency-branch mixer
+
+| Recipe | Frequency-branch coefficient for seeds 17 / 29 / 43 | Full-resolution share within the hierarchy |
+| --- | --- | ---: |
+| `reference20` | 0 / −0.00098 / −0.00098 | 97.13–97.16% |
+| `lower-lr` | 0 / −0.00098 / −0.00098 | 97.04% |
+| `cosine40` | −0.00293 / −0.00195 / −0.00293 | 97.66–97.92% |
+
+*Table 22. The branch coefficient is `1 - param3` from the saved FP16 mixer. The full-resolution share is the softmax of the saved gate logits, computed in FP32.*
+
+`lower-lr` left the saved mixer at the same values as `reference20`. In seed 17, the frequency term was zero at inference in both exports and macro accuracy still improved by **0.44 pp**. The unconstrained mixer gives the other two seeds a small negative branch coefficient. The full-resolution gate share describes the branch’s internal weighting before the mixer scales its output. A paired bypass score would show how the small nonzero coefficients affect predictions. [E7 lower-LR seed 17 export](result/E7/lower-lr/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/lower-lr/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/lower-lr/seed_43/model_fp16.pt)
+
+### E7 training and scoring time
+
+The nine serial fits on one H200 took **31.32 minutes** to FP16 export and **37.65 minutes** including development-test scoring. The allocation used four CPU cores, three DataLoader workers, and a warm feature cache. Epoch loops took **31.08 minutes** in total, the nine bulk scoring passes summed to **5.96 minutes**, and sampled whole-device GPU memory peaked at **2.48 GiB**. E1’s logged parallel batch used six cores and zero DataLoader workers per trainer, so its wall time reflects a different execution setup. [E7 batch timing](result/E7/training_timing.json) · [E1 batch timing](result/E1/final_paral/training_timing.json)
+
+## E8 final recipe results
+
+E2 and E8 both fine-tuned all parameters in serial `final` mode using three DataLoader workers, the same seeds (17, 29, and 43), and the same data splits, checkpoint, optimizer, and augmentations. They share the three-window frontend and original NTU ConvTs. E8 removes E2’s GRU-64 and learned mixer and feeds the direct frequency mean to the classifier. Training uses BF16 AMP in both models, with E2’s GRU computed in FP32. The `reference20` weights and predictions exactly reproduce the original runs for both models. [E2 serial recipe results](result/E2/recipe_comparison.csv) · [E8 serial recipe results](result/E8/recipe_comparison.csv) · [E2 run settings](result/E2/lower-lr/run_info.json) · [E8 run settings](result/E8/lower-lr/run_info.json)
+
+### E8 versus E2 under matched recipes
+
+| Recipe | Macro accuracy E2 → E8 (%) | E8 − E2 macro [95% CI] (pp) | Unseen accuracy E2 → E8 (%) | E8 − E2 unseen [95% CI] (pp) | E8 − E2 log loss [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.47 → 59.51 | +0.044 [−0.245, +0.310] | 55.76 → 55.58 | −0.175 [−0.590, +0.203] | +0.0063 [−0.0020, +0.0150] |
+| `lower-lr` | 59.71 → 59.72 | +0.004 [−0.160, +0.159] | 56.23 → 55.99 | −0.236 [−0.481, +0.004] | +0.0103 [+0.0048, +0.0161] |
+| `cosine40` | 59.59 → 59.41 | −0.184 [−0.359, −0.002] | 55.76 → 55.38 | −0.380 [−0.648, −0.118] | +0.0088 [+0.0040, +0.0138] |
+
+*Table 23. Differences use unrounded three-seed means. The paired intervals use the same recording-location draws across models and seeds. Log loss averages over the sampled clips.*
+
+- **`lower-lr` gives the closest comparison.** Both models achieve their highest macro and unseen-device means at this recipe. E8 gains **0.004 pp** overall, with a paired interval of **[−0.160, +0.159] pp**. It gives up **0.236 pp** on unseen devices, mainly S4 and S6. The unseen interval narrowly spans zero. Log loss rises from **1.1227 to 1.1330**. [E2 lower-LR summary](result/E2/lower-lr/summary.json) · [E8 lower-LR summary](result/E8/lower-lr/summary.json)
+- **The longer schedule favors E2.** Under `cosine40`, E8 trails on macro accuracy in all three seeds. The mean gap is **−0.184 pp** overall and **−0.380 pp** on unseen devices. The overall interval ends just below zero at **−0.002 pp**. Across all three recipes, E2 has higher mean unseen-device accuracy and lower mean log loss. The log-loss intervals exclude zero for `lower-lr` and `cosine40`. [E2 cosine40 summary](result/E2/cosine40/summary.json) · [E8 cosine40 summary](result/E8/cosine40/summary.json)
+
+For the ConvT ablation, the difference in macro-accuracy changes `(E5 − E4) − (E8 − E2)` is **−0.26 pp** at `reference20`, **−0.29 pp** at `lower-lr`, and **−0.04 pp** at `cosine40`. The negative values indicate a larger loss when the GRU is removed from the four-lane models. E4 and E5 used zero DataLoader workers in these recipe batches, while E2 and E8 used three. The original 20-epoch runs used three workers for all four models and give the cleaner comparison of the ConvT interaction. [Original ablation](#frequency-hierarchy-and-mean-only-readout) · [E4 and E5 final recipe results](#e4-and-e5-final-recipe-results)
+
+### E8 schedule effects
+
+| E8 recipe change | Macro accuracy Δ [95% CI] (pp) | Seen Δ [95% CI] (pp) | Unseen Δ [95% CI] (pp) | Log loss Δ [95% CI] |
+| --- | ---: | ---: | ---: | ---: |
+| `lower-lr` − `reference20` | +0.207 [−0.024, +0.425] | +0.106 [−0.137, +0.336] | +0.407 [+0.048, +0.761] | −0.0129 [−0.0184, −0.0076] |
+| `cosine40` − `reference20` | −0.100 [−0.272, +0.086] | −0.048 [−0.266, +0.182] | −0.202 [−0.445, +0.069] | +0.0052 [+0.0010, +0.0095] |
+| `lower-lr` − `cosine40` | +0.306 [+0.006, +0.585] | +0.154 [−0.182, +0.467] | +0.609 [+0.144, +1.031] | −0.0181 [−0.0250, −0.0115] |
+
+*Table 24. Paired differences are conditional on the three fitted seeds.*
+
+`lower-lr` improves E8’s mean macro accuracy by **0.21 pp** over `reference20`, with an interval spanning zero. Unseen-device accuracy improves **0.41 pp** with gains on S4, S5, and S6. Compared with `cosine40`, `lower-lr` improves macro accuracy in all three seeds, improves mean unseen-device accuracy by **0.61 pp**, and reduces mean log loss. It takes **2.62 minutes per seed** in the epoch loop versus **5.24 minutes** for `cosine40`. [E8 reference20 summary](result/E8/reference20/summary.json) · [E8 recipe results](result/E8/recipe_comparison.csv)
+
+### Inference cost and runtime
+
+E8 uses **85,104 FP16 parameter bytes** and **11,525,916 model MACs per clip**. It saves **31,490 bytes (27.0%)** and **440,832 MACs (3.7%)** versus E2 and meets both Task 1 caps. [E2 measured complexity](result/E2/lower-lr/seed_17/complexity.json) · [E8 measured complexity](result/E8/lower-lr/seed_17/complexity.json)
+
+| Recipe | E2 waveform-to-logits (ms) | E8 waveform-to-logits (ms) | E8 latency change | Network-only E2 → E8 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `reference20` | 1.864 | 1.732 | −7.1% | 1.381 → 1.232 |
+| `lower-lr` | 1.875 | 1.770 | −5.6% | 1.387 → 1.258 |
+| `cosine40` | 1.910 | 1.768 | −7.4% | 1.411 → 1.257 |
+
+*Table 25. Latencies are means of the per-seed batch-one medians on H200. Waveform-to-logits time includes transfer and feature computation.* [E2 lower-LR latency](result/E2/lower-lr/seed_17/timing.json) · [E8 lower-LR latency](result/E8/lower-lr/seed_17/timing.json)
+
+E8 took **31.70 minutes** to produce all nine exports and **39.04 minutes** including development-test scoring. On one H200 with four CPU cores and a warm feature cache, epoch loops took **31.45 minutes** and the bulk scoring passes summed to **6.93 minutes**. Sampled whole-device GPU memory peaked at **2.50 GiB**. The equivalent E2 serial epoch loops took **31.73 minutes**. [E8 batch timing](result/E8/training_timing.json) · [E2 serial epoch timings](result/E2/recipe_comparison.csv)
+
+## E2 partial fine-tuning results
+
+E2 partFT updates the **126 short- and medium-window weights** in the widened stem. The two slices start at zero, and the inherited parameters and BatchNorm running statistics are frozen. Dropout and the recipe augmentations remain active during training. Both E2 batches used serial `final` mode with three DataLoader workers on H200 and seeds 17, 29, and 43. The saved settings match on the input, checkpoint, precision, data splits, and recipes. The partial batch is stored under `result/E2/partFT/`. [Full-model settings](result/E2/lower-lr/run_info.json) · [PartFT settings](result/E2/partFT/lower-lr/run_info.json) · [PartFT recipe results](result/E2/partFT/recipe_comparison.csv)
+
+### PartFT versus full-model fine-tuning
+
+| Recipe | Macro accuracy full → partFT (%) | PartFT − full macro [95% CI] (pp) | Unseen accuracy full → partFT (%) | PartFT − full unseen [95% CI] (pp) | PartFT − full log loss [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.47 → 59.85 | +0.386 [−0.173, +0.931] | 55.76 → 56.16 | +0.407 [−0.427, +1.253] | −0.0090 [−0.0271, +0.0090] |
+| `lower-lr` | 59.71 → 59.95 | +0.239 [−0.239, +0.713] | 56.23 → 56.34 | +0.118 [−0.612, +0.876] | +0.0045 [−0.0124, +0.0213] |
+| `cosine40` | 59.59 → 59.93 | +0.334 [−0.230, +0.901] | 55.76 → 56.29 | +0.529 [−0.327, +1.394] | −0.0099 [−0.0263, +0.0066] |
+
+*Table 26. Differences use unrounded three-seed means. Confidence intervals use paired recording-location draws and are conditional on the fitted seeds. Log loss averages over the sampled clips.*
+
+PartFT increased macro accuracy in **all nine matched fits**, with mean gains of **0.24–0.39 pp** across recipes. Each recipe’s interval still includes zero. At `lower-lr`, partFT reached **59.95%** overall and **56.34%** on unseen devices, versus **59.71%** and **56.23%** with full fine-tuning. The mean log loss was slightly higher (**1.1272 vs. 1.1227**). Score spread across the three seeds was smaller under partFT for every recipe. [Full-model lower-LR summary](result/E2/lower-lr/summary.json) · [PartFT lower-LR summary](result/E2/partFT/lower-lr/summary.json)
+
+The comparison measures freezing inherited weights and BatchNorm statistics together. Across all nine partFT FP16 exports, the frozen tensors and long-window stem slice have identical values, and both new slices have nonzero weights. The best partFT mean remains **0.41 pp below** the released NTU checkpoint evaluated locally as E0 (**60.36%**). [E2 partFT initialization check](result/E2/partFT/lower-lr/init_checks.json) · [E0 metrics](result/E0/metrics.json)
+
+### PartFT schedule effects
+
+| Recipe change | Macro accuracy Δ [95% CI] (pp) | Unseen accuracy Δ [95% CI] (pp) | Log loss Δ [95% CI] |
+| --- | ---: | ---: | ---: |
+| `lower-lr` − `reference20` | +0.100 [+0.007, +0.191] | +0.178 [+0.035, +0.316] | −0.0034 [−0.0054, −0.0016] |
+| `cosine40` − `reference20` | +0.076 [−0.028, +0.170] | +0.125 [−0.048, +0.285] | +0.0017 [−0.0008, +0.0043] |
+| `lower-lr` − `cosine40` | +0.024 [−0.119, +0.173] | +0.054 [−0.184, +0.301] | −0.0052 [−0.0094, −0.0012] |
+
+*Table 27. Comparisons are within E2 partFT at matched seeds.*
+
+`lower-lr` gave partFT its highest mean accuracy and lowest log loss. Over `reference20`, it gained **0.100 pp** overall and **0.178 pp** on unseen devices, with gains on S4, S5, and S6. Its macro accuracy was within **0.024 pp** of `cosine40` and its mean log loss was lower, with roughly half the epoch-loop time. [PartFT reference20 summary](result/E2/partFT/reference20/summary.json) · [PartFT cosine40 summary](result/E2/partFT/cosine40/summary.json)
+
+### Training time and inference cost
+
+| Recipe | Full epoch loop per seed (min) | PartFT epoch loop per seed (min) | Full ÷ partFT epoch time | Batch-one waveform-to-logits full → partFT (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| `reference20` | 2.68 | 1.22 | 2.19× | 1.864 → 1.997 |
+| `lower-lr` | 2.63 | 1.22 | 2.16× | 1.875 → 2.005 |
+| `cosine40` | 5.26 | 2.43 | 2.16× | 1.910 → 2.021 |
+
+*Table 28. Timings are three-seed means on H200. Latencies average the per-seed batch-one medians.*
+
+The nine epoch loops took **14.63 minutes** for partFT versus **31.73 minutes** for full fine-tuning, a **54% reduction**. PartFT took **14.85 minutes** to export all nine models and **21.28 minutes** including scoring, with a warm feature cache and four allocated CPU cores. Sampled whole-device GPU memory peaked at **2.54 GiB**. [PartFT batch timing](result/E2/partFT/training_timing.json) · [Full-model epoch timings](result/E2/recipe_comparison.csv)
+
+PartFT updates **0.22%** of E2’s 58,297 parameters. The learned slices merge into the ordinary E2 stem at export, so both variants use **116,594 FP16 parameter bytes** and **11,966,748 model MACs per clip**. The recorded inference medians were slightly higher for partFT with this same inference graph. [Full-model complexity](result/E2/lower-lr/seed_17/complexity.json) · [PartFT complexity](result/E2/partFT/lower-lr/seed_17/complexity.json) · [PartFT latency](result/E2/partFT/lower-lr/seed_17/timing.json)
+
+## E3 partial fine-tuning results
+
+E3 partFT tuned **5,268 parameters** in the three replacement ConvT modules. BatchNorm statistics adapted inside the replacement lanes. The stem, pointwise projections, other inherited weights and BatchNorm statistics, GRU, and classifier were frozen. The partFT and full-model runs used the same NTU checkpoint, seeds, splits, input, precision, recipes, and zero DataLoader workers. PartFT ran in serial `final` mode and full E3 ran in `final_paral`. [PartFT run settings](result/E3/partFT/final/reference20/run_info.json) · [Full-model settings](result/E3/final_paral/reference20/run_info.json)
+
+### PartFT versus full-model fine-tuning
+
+| Recipe | Macro accuracy full → partFT (%) | PartFT − full macro [95% CI] (pp) | Unseen accuracy full → partFT (%) | PartFT − full unseen [95% CI] (pp) | PartFT − full log loss [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 57.96 → 55.14 | −2.819 [−3.531, −2.062] | 54.17 → 51.73 | −2.441 [−3.548, −1.294] | +0.0872 [+0.0640, +0.1093] |
+| `lower-lr` | 57.06 → 52.84 | −4.225 [−5.209, −3.272] | 53.50 → 49.57 | −3.933 [−5.374, −2.507] | +0.1340 [+0.0963, +0.1729] |
+| `cosine40` | 58.21 → 55.99 | −2.219 [−2.935, −1.461] | 54.18 → 52.50 | −1.677 [−2.709, −0.589] | +0.0537 [+0.0330, +0.0734] |
+
+*Table 29. Differences use unrounded three-seed means. Intervals use paired recording-location draws and are conditional on the fitted seeds.*
+
+PartFT lost macro accuracy in **all nine matched fits** and lowered mean accuracy on each of S4, S5, and S6 under every recipe. Its strongest recipe, `cosine40`, reached **55.99%** overall and **52.50%** on unseen devices, down **2.22 pp** and **1.68 pp** from full E3 under the same recipe. The largest macro gap was **4.23 pp** at `lower-lr`, where bus and shopping-mall accuracy fell by **19.62 pp** and **11.36 pp**, respectively. [PartFT recipe results](result/E3/partFT/final/recipe_comparison.csv) · [Full-model recipe results](result/E3/final_paral/recipe_comparison.csv)
+
+The earlier serial full-model E3 used three DataLoader workers and reached **57.91%** with `reference20`, compared with **55.14%** for partFT (paired difference **−2.77 pp**, 95% CI **[−3.45, −2.03]**). Both comparisons favor full-model E3. E2 partFT added new input slices with an initial path equivalent to the NTU checkpoint. E3 partFT instead trains the substituted convolutions within a frozen network. The measured ConvT tuning loss is specific to the replacement-only scope tested here. [Original E3 summary](result/E3/summary.json) · [E2 partFT results](#e2-partial-fine-tuning-results)
+
+### E3 partFT schedule effects
+
+| Recipe change | Macro accuracy Δ [95% CI] (pp) | Unseen accuracy Δ [95% CI] (pp) | Log loss Δ [95% CI] |
+| --- | ---: | ---: | ---: |
+| `lower-lr` − `reference20` | −2.297 [−3.026, −1.623] | −2.165 [−3.283, −1.132] | +0.0790 [+0.0525, +0.1080] |
+| `cosine40` − `reference20` | +0.857 [+0.457, +1.255] | +0.771 [+0.183, +1.373] | −0.0328 [−0.0455, −0.0197] |
+| `cosine40` − `lower-lr` | +3.153 [+2.246, +4.145] | +2.936 [+1.541, +4.417] | −0.1118 [−0.1490, −0.0764] |
+
+*Table 30. Comparisons are within E3 partFT at matched seeds.*
+
+`cosine40` recovered **0.86 pp** overall and **0.77 pp** on unseen devices versus `reference20`, with gains in all three seeds. It increased the number of updates and stretched the cosine decay. `lower-lr` lost **2.30 pp** overall at the same 20-epoch budget and had the highest training loss at the final epoch. In the saved FP16 exports from `cosine40`, the full-resolution lane kept **89.0–94.6%** of the gate weight across the three blocks and seeds, down from the 97% initialization. [PartFT cosine40 summary](result/E3/partFT/final/cosine40/summary.json) · [PartFT lower-LR summary](result/E3/partFT/final/lower-lr/summary.json)
+
+### E3 training time and inference cost
+
+| E3 variant | Mode | Allocated CPU cores | Time to FP16 exports (min) | Training and scoring (min) | Sampled whole-GPU peak (GiB) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Full model | `final_paral` | 6 | 82.48 | 115.55 | 18.99 |
+| PartFT | `final` | 4 | 31.27 | 50.79 | 3.32 |
+
+*Table 31. Each batch produced nine FP16 exports on one H200 with a warm cache. The full-model batch ran three recipe processes concurrently, so the wall times and whole-GPU peaks reflect different execution setups.*
+
+PartFT accumulated **31.04 minutes** in epoch loops and **19.10 minutes** in bulk scoring passes. It tunes **8.62%** of E3’s 61,111 parameters. Both scopes export the same inference architecture at **122,222 FP16 bytes** and **12,212,316 model MACs per clip**. Batch-one waveform-to-logits medians were close (**2.757 ms** for partFT and **2.766 ms** for full E3 at `cosine40`). [PartFT batch timing](result/E3/partFT/final/training_timing.json) · [Full-model batch timing](result/E3/final_paral/training_timing.json) · [PartFT inference cost](result/E3/partFT/final/cosine40/seed_17/complexity.json) · [Full-model inference cost](result/E3/final_paral/cosine40/seed_17/complexity.json)
+
+## Detailed evidence tables
+
+### Per-seed scores
+
+| Seed | E1 (%) | E2 (%) | E3 (%) | E4 (%) | E5 (%) | E6 (%) | E7 (%) | E8 (%) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 17 | 59.13 | 59.05 | 57.61 | 58.04 | 57.55 | 57.84 | 59.18 | 59.26 |
+| 29 | 59.74 | 59.52 | 58.21 | 58.35 | 58.10 | 58.34 | 59.29 | 59.77 |
+| 43 | 59.20 | 59.82 | 57.91 | 58.07 | 57.76 | 58.02 | 59.14 | 59.49 |
+
+| Seed | E2 − E1 (pp) | E3 − E1 (pp) | E4 − E3 (pp) | E5 − E4 (pp) | E7 − E1 (pp) | E8 − E2 (pp) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 17 | −0.08 | −1.52 | +0.43 | −0.49 | +0.05 | +0.21 |
+| 29 | −0.22 | −1.52 | +0.13 | −0.25 | −0.45 | +0.25 |
+| 43 | +0.63 | −1.29 | +0.17 | −0.31 | −0.06 | −0.33 |
+
+### Per-device macro accuracy
+
+| Device | Clips | E0 (%) | E1 (%) | E2 (%) | E3 (%) | E4 (%) | E5 (%) | E6 (%) | E7 (%) | E8 (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 3,300 | 69.45 | 68.71 | 68.71 | 66.98 | 67.62 | 67.45 | 67.36 | 68.57 | 68.88 |
+| B | 3,290 | 61.46 | 60.43 | 60.36 | 59.25 | 59.41 | 58.91 | 59.12 | 60.44 | 60.76 |
+| C | 3,290 | 63.18 | 62.74 | 63.04 | 61.78 | 61.92 | 62.01 | 61.94 | 62.84 | 63.01 |
+| S1 | 3,300 | 58.55 | 57.08 | 57.76 | 55.16 | 55.58 | 55.91 | 55.60 | 57.25 | 57.93 |
+| S2 | 3,300 | 57.52 | 56.39 | 56.64 | 54.79 | 55.15 | 54.91 | 55.08 | 56.37 | 56.89 |
+| S3 | 3,300 | 62.09 | 61.46 | 61.45 | 60.45 | 60.80 | 60.29 | 60.52 | 61.24 | 61.40 |
+| S4 | 3,300 | 58.94 | 57.32 | 57.29 | 56.42 | 56.06 | 55.51 | 56.25 | 56.73 | 57.07 |
+| S5 | 3,300 | 59.06 | 57.66 | 57.92 | 57.90 | 57.91 | 56.93 | 57.93 | 57.12 | 57.62 |
+| S6 | 3,300 | 53.03 | 52.42 | 52.06 | 48.46 | 48.96 | 48.32 | 48.83 | 52.29 | 52.06 |
+
+### Per-scene accuracy
+
+| Scene | Clips | E0 (%) | E1 (%) | E2 (%) | E3 (%) | E4 (%) | E5 (%) | E6 (%) | E7 (%) | E8 (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Airport | 2,960 | 52.57 | 49.39 | 51.07 | 48.36 | 49.71 | 46.76 | 50.26 | 48.90 | 50.44 |
+| Bus | 2,970 | 78.89 | 74.97 | 73.48 | 74.31 | 74.01 | 73.12 | 73.91 | 74.12 | 74.92 |
+| Metro | 2,970 | 54.68 | 54.99 | 55.74 | 53.52 | 53.42 | 53.60 | 53.92 | 54.03 | 55.02 |
+| Metro station | 2,970 | 47.44 | 50.07 | 49.45 | 48.17 | 50.07 | 49.29 | 49.76 | 49.47 | 49.11 |
+| Park | 2,970 | 83.87 | 81.57 | 82.04 | 79.55 | 81.13 | 80.33 | 81.04 | 82.11 | 81.19 |
+| Public square | 2,970 | 45.49 | 45.76 | 45.31 | 39.99 | 39.18 | 40.29 | 39.49 | 47.10 | 48.19 |
+| Shopping mall | 2,970 | 62.96 | 59.38 | 56.96 | 61.28 | 58.56 | 57.90 | 58.47 | 58.41 | 57.55 |
+| Street pedestrian | 2,970 | 36.09 | 34.58 | 35.81 | 31.55 | 32.94 | 35.41 | 31.96 | 35.78 | 36.57 |
+| Street traffic | 2,970 | 73.97 | 76.91 | 77.34 | 76.91 | 77.63 | 77.58 | 77.13 | 76.30 | 75.59 |
+| Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
+
+### Verification and source files
+
+- For E3 partFT, verified all 108 files across the six full-model and partFT recipe ZIPs. Aligned the 18 recipe prediction sets and three original serial E3 prediction sets by clip, label, device, and recording location. Recomputed the scores and paired intervals over 29,680 clips. Verified the 5,268 replacement parameters, frozen inherited tensors, and common inference layout across the FP16 exports. [E3 full-model results](result/E3/final_paral/recipe_comparison.csv) · [E3 partFT results](result/E3/partFT/final/recipe_comparison.csv)
+
+- For E2 partFT, verified all 108 archived files across the six full-model and partFT recipe ZIPs. Matched 18 fitted prediction sets and the E0 predictions on the same 29,680 clips and 146 recording locations. Recomputed the metrics and paired intervals and checked the tensor layouts, learned stem slices, and frozen values in the FP16 exports. [Full-model lower-LR archive](result/E2/lower-lr/E2_final_lower-lr_analysis.zip) · [PartFT lower-LR archive](result/E2/partFT/lower-lr/E2_partFT_final_lower-lr_analysis.zip)
+
+- For E8, verified 54 files in the three final recipe ZIPs. Aligned the 18 E2/E8 serial prediction sets on the same 29,680 clips and 146 locations and recomputed the scores, paired differences, and intervals. Verified the readout in all 18 FP16 exports and used the corresponding E4/E5 predictions for the ConvT comparison. [E2 lower-LR archive](result/E2/lower-lr/E2_final_lower-lr_analysis.zip) · [E8 lower-LR archive](result/E8/lower-lr/E8_final_lower-lr_analysis.zip)
+
+- For E7, verified 54 files in the three final recipe ZIPs and 51 files in the E1 parallel recipe ZIPs. Aligned all 18 E1/E7 prediction sets on the same 29,680 clips and recomputed the accuracy, log loss, and paired comparisons. Read the branch and mixer weights from all nine E7 FP16 exports. [E7 lower-LR archive](result/E7/lower-lr/E7_final_lower-lr_analysis.zip)
+
+- For E6, verified 54 files in the three recipe ZIPs. Matched all 27 E4–E6 prediction sets by ordered clip, label, device, and location, and recomputed macro accuracy, log loss, and paired recording-location intervals. Checked model cost and latency records across all recipe and seed combinations. [E6 cosine40 archive](result/E6/cosine40/E6_final_cosine40_analysis.zip)
+
+- For the matched E0–E8 runs, verified all 25 prediction sets over the same 29,680 clips and 146 recording locations. Reconstructed the official test TSV from the ordered filenames and labels and reproduced its recorded SHA-256. Recomputed macro accuracy, multiclass log loss and subgroup scores from the probabilities and reproduced the saved summaries.
+- Verified ZIP integrity and byte-for-byte equality for 148 archived files against the extracted results. Checked all 24 trained FP16 exports against the reported parameter counts and byte totals. The schedule, seeds, starting checkpoint and split hashes match across E1–E8. E7 exports contain the new four-lane frequency branch and inherited mixer. E8 exports have the widened stem and mean-only readout. Both experiments match their planned network costs.
+- The E0–E8 analysis ZIPs contain predictions, timing, and run settings. [E7 analysis archive](result/E7/E7_analysis.zip) · [E8 analysis archive](result/E8/E8_analysis.zip)
+
+- For the E2 recipe runs, checked all 18 serial and parallel prediction sets against the same ordered development-test clips. The six analysis archives matched their extracted contents. Recomputed the paired differences from the per-clip predictions. [Serial archive](result/E2/reference20/E2_final_reference20_analysis.zip) · [Parallel archive](result/E2/final_paral%202/reference20/E2_final_paral_reference20_analysis.zip)
+- For the E1 and E3 parallel recipe batches, matched all 18 prediction sets on the same 29,680 ordered development-test clips and verified all 105 files in the six analysis archives against their extracted contents. Recomputed the paired differences and the recipe-by-model changes from those predictions. [E1 example archive](result/E1/final_paral/reference20/E1_final_paral_reference20_analysis.zip) · [E3 example archive](result/E3/final_paral/reference20/E3_final_paral_reference20_analysis.zip)
+- For the E4 and E5 final recipe batches, checked all 18 prediction sets on the same ordered development-test clips and verified all 108 archived files. Recomputed the paired schedule and readout differences. [E4 example archive](result/E4/cosine40/E4_final_cosine40_analysis.zip) · [E5 example archive](result/E5/cosine40/E5_final_cosine40_analysis.zip)
+
+## References
+
+1. Schmid et al., *Low-Complexity Acoustic Scene Classification with Device Information in the DCASE 2025 Challenge*. [Task paper][task-paper] · [Official benchmark][task]
+2. Heittola, Mesaros and Virtanen, *TAU Urban Acoustic Scenes 2022 Mobile, Development dataset*. [Zenodo release][tau]
+3. Tan et al., *Acoustic Scene Classification Using CNN-GRU Model Without Knowledge Distillation*. [Technical report][ntu-paper] · [Pinned source revision][ntu-revision]
+4. Schindler, Lidy and Rauber, *Multi-Temporal Resolution Convolutional Neural Networks for the DCASE Acoustic Scene Classification Task* (2017). [Technical report][multires]
+5. Jiang, Liu and Li, *Multi-scale pyramid pooling with low complexity for acoustic scene classification*, Scientific Reports 16, 19818 (2026). [Article][pyramid]
+
+[task]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information
+[baseline]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#baseline-results
+[splits]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#development-dataset
+[metrics]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#evaluation
+[complexity]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#calculating-parameter-memory-and-macs
+[task-paper]: https://arxiv.org/abs/2505.01747
+[leaderboard]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information-results
+[tau]: https://zenodo.org/records/6337421
+[ntu-paper]: https://dcase.community/documents/challenge2025/technical_reports/DCASE2023_TAN_72_t1.pdf
+[ntu]: https://github.com/joesephgit/DCASE2025
+[ntu-training]: https://github.com/joesephgit/DCASE2025/blob/4c7f3ca525a4c09bf23660719721a196a1d0bf23/train_base_dcase_2025.py
+[ntu-revision]: https://github.com/joesephgit/DCASE2025/tree/4c7f3ca525a4c09bf23660719721a196a1d0bf23
+[multires]: https://dcase.community/documents/challenge2017/technical_reports/DCASE2017_Schindler_153.pdf
+[pyramid]: https://doi.org/10.1038/s41598-026-50487-1
