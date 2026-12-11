@@ -15,6 +15,8 @@ Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-sc
 
 ![Shared pointwise convolution followed by full-resolution depthwise convolutions, two average-pooled depthwise lanes and a max-pool lane. The four outputs feed a learned weighted sum.](figures/convt-hierarchy.png)
 
+![Original grouped convolution pairs and their four-lane replacements, with the tensor sizes after pooling, both convolutions and alignment in the first and parallel ConvTs.](figures/convt-hierarchy-details.png)
+
 Keep NTU’s pointwise projections and first-block channel shuffle. Replace the **two grouped depthwise convolutions** in each of the three ConvT blocks with the following lanes. Keep NTU’s SE blocks and pooling *between* ConvT blocks. Use the released grouped-channel expansion in each convolutional lane. [NTU network][net]
 
 | Lane | Operations after the shared pointwise projection |
@@ -43,11 +45,15 @@ The released CNN tail produces `[B, 28, 16, 4]`. Averaging the four time positio
 
 ## Experiments
 
-The diagrams highlight the changes relative to released NTU. The estimates below assume full-model fine-tuning with the common schedule in this plan. **Accuracy targets are pre-run criteria** for judging the results.
+Each experiment starts with a vertical overview. The label beside each arrow is the tensor shape passed between the connected blocks. **B** is the batch size, and CNN shapes use **B × channels × frequency × frames**. Green highlights changed modules. The detailed diagram below compares the control and replacement and omits the leading batch axis from CNN shapes. The GRU reads 28 CNN channel positions with 16 frequency values per step. Its separate hidden state is labeled with the batch axis in the detailed diagrams. Sizes were verified by running the notebook frontends and models at batch sizes 1 and 2 with the pinned NTU code. [NTU network][net]
+
+The estimates below assume full-model fine-tuning with the common schedule in this plan. **Accuracy targets are pre-run criteria** for judging the results.
 
 ### E0 · Released NTU reference
 
 ![Released log-mel, NTU stem and three ConvTs, direct mean and GRU-64, then the learned mixer and classifier.](figures/experiment-e0.png)
+
+![E0 released NTU. The diagram traces exact shapes from a 44,100-sample waveform through one log-mel map, the stem and ConvTs, both readout paths and ten logits.](figures/experiment-e0-details.png)
 
 - **Input, model and checkpoint.** Use NTU’s 8,192-window features and its released `task1_1.ckpt` inference path. Score it once before starting fine-tuning.
 - **Expected performance.** Try to reproduce **60.35%** macro accuracy on development-test. NTU’s **59.94%** official evaluation score is a published reference on a separate set. [NTU release][ntu] · [DCASE results][results]
@@ -57,6 +63,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 
 ![The same input and network as released NTU, trained on scene labels under the project schedule.](figures/experiment-e1.png)
 
+![E1 matched fine-tuning control. The diagram traces the released NTU modules and shows the GRU-64 sequence output of 28 by 64 per clip.](figures/experiment-e1-details.png)
+
 - **Input, model and checkpoint.** NTU’s 8,192-window log-mel, three original ConvTs, and the full 64-hidden-unit GRU. Load every checkpoint weight and fine-tune with scene labels. E1 measures the effect of the new training schedule on its own.
 - **Expected performance.** Around the reproduced E0 score is the working assumption. Use the measured three-seed E1 mean as the control for E2, E3, E4 and E7.
 - **Time on A100.** **0.6–1.6 h per seed**.
@@ -64,6 +72,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 ### E2 · Three-window input
 
 ![Three stacked log-mel maps enter the same dense convolution, followed by NTU’s ConvTs and GRU-64 head.](figures/experiment-e2.png)
+
+![E2 replaces E1’s single log-mel map and one-input stem with three aligned maps and a three-input stem. Both stems output seven channels by 256 bins by 33 frames.](figures/experiment-e2-details.png)
 
 - **Input and model.** Stack the three windows. The widened, dense stem learns how to combine scales. Keep the original ConvTs and GRU-64.
 - **Checkpoint.** Copy the stem into the long-window channel using the shared initialization. Reuse the rest of NTU directly.
@@ -74,6 +84,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 
 ![Original log-mel and stem feed the new four-lane hierarchy in all three ConvTs. The readout keeps the GRU-64.](figures/experiment-e3.png)
 
+![E3 replaces the grouped pairs in all three NTU ConvTs with four-lane modules. The diagram shows the exact pooled, convolved and aligned sizes in each lane.](figures/experiment-e3-details.png)
+
 - **Input and model.** NTU’s single-window log-mel and original stem. Put the four-lane hierarchy in all three ConvTs and keep GRU-64.
 - **Checkpoint.** Reuse the pointwise projections and surrounding network. Copy or crop the checkpoint’s grouped kernels and copy BatchNorm as described above. Fine-tune the new lanes and gates along with the rest of the model.
 - **Expected performance.** Pooled lanes can improve recognition when a cue spans a larger region. Cropping the late kernels may reduce the value of the pretrained filters. Expect a modest change around E1 and use **+0.5 pp** as the improvement target.
@@ -82,6 +94,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 ### E4 · Three-window input and ConvT hierarchy
 
 ![Three stacked windows enter a joint convolution. All three ConvTs use the four-lane hierarchy. The head keeps GRU-64.](figures/experiment-e4.png)
+
+![E4 combines the three-channel input and widened stem with the four-lane ConvT replacements. The diagram traces the branch sizes through the retained GRU-64 and classifier.](figures/experiment-e4-details.png)
 
 - **Input and model.** Three stacked log-mel maps through the dense stem, the four-lane block in all three ConvTs, and the original GRU-64.
 - **Checkpoint.** Start from the same `task1_1.ckpt` as E1. Apply the E2 stem initialization and E3 ConvT initialization before joint fine-tuning.
@@ -92,6 +106,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 
 ![Three-window input and three hierarchical ConvT blocks lead to the frequency mean and classifier.](figures/experiment-e5.png)
 
+![E5 replaces E4’s GRU-64 and mixer with a frequency mean from 28 by 16 to 28 values. The diagram traces the three-window input, hierarchy lanes and classifier.](figures/experiment-e5-details.png)
+
 - **Input and model.** Use E4’s input and ConvT hierarchy. Remove `bgru2d_4_1` and its learned mixer `param3`. Compute `SiLU(z.mean(dim=2))`, add the singleton channel axis and pass the 28 values to the existing classifier.
 - **Checkpoint.** Initialize from `task1_1.ckpt` with the E4 surgery, then delete the GRU and mixer. Reuse the checkpoint’s direct path and classifier.
 - **Expected performance.** A small loss is plausible. **Within 0.3 pp of E4** with comparable S4–S6 accuracy would support using the simpler head in this model. It saves **31,490 FP16 parameter bytes** versus E4.
@@ -100,6 +116,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 ### E6 · Combined model with GRU-32
 
 ![Three windows enter a joint stem and three hierarchical ConvT blocks. The direct mean is mixed with the 32-hidden-unit GRU branch.](figures/experiment-e6.png)
+
+![E6 replaces E4’s GRU-64 with GRU-32, reducing the sequence output from 28 by 64 to 28 by 32. The diagram gives the hierarchy and readout shapes through the mixer and classifier.](figures/experiment-e6-details.png)
 
 - **Input and model.** Use E4’s input and ConvT hierarchy. Set the unidirectional GRU’s hidden size to 32. Keep the 16-value input, dropout, hidden mean, direct mean, mixer and classifier.
 - **Checkpoint.** Apply E4’s initialization. Shrink each of the reset, update and new-state gate tensors separately. Copy the first 32 rows per gate for the input weight and both biases, and the first 32 rows and columns per gate for the recurrent weight. Train the reduced GRU with the rest of the model.
@@ -110,6 +128,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 
 ![Original log-mel and NTU ConvTs feed the CNN tail. The readout mixes the direct frequency mean with a new one-dimensional frequency hierarchy.](figures/experiment-e7.png)
 
+![E7 replaces E1’s GRU branch with a frequency hierarchy. The diagram follows 28 channels through frequency lanes of length 16, 8 and 4, through alignment at length 16, and finally through the mixer.](figures/experiment-e7-details.png)
+
 - **Input and model.** Keep the single log-mel map and all three NTU ConvTs. Replace only the recurrent branch. Treat `z` as 28 channels × 16 frequency bins. Apply a bias-free `Conv1d(28,28,1)`, then four lanes. Use bias-free depthwise 3-tap filters at 16, 8 and 4 bins, with average pooling before the two coarse filters and nearest resize back to 16 bins. Use stride-1 max pool of size 3 in the fourth lane. Fuse with four learned softmax weights, apply NTU’s branch dropout, and average over frequency. The direct mean, learned mixer and ten-class head receive the original 28-value shapes.
 - **Checkpoint.** Reuse the original CNN, `param3` mixer and classifier. Start the new pointwise projection as identity, center-initialize each depthwise filter as identity, and use the same initial lane weights as the ConvT hierarchy. Fine-tune all weights.
 - **Expected performance.** This tests whether local and coarse spectral context can replace the recurrent branch with the original CNN as the control. **Within 0.3 pp of E1** with similar unseen-device accuracy would make it a useful lower-cost model.
@@ -118,6 +138,8 @@ The diagrams highlight the changes relative to released NTU. The estimates below
 ### E8 · Three windows with mean-only head
 
 ![Three stacked log-mel maps enter the same dense stem. NTU’s original ConvT blocks feed the frequency mean and classifier.](figures/experiment-e8.png)
+
+![E8 replaces E2’s GRU-64 and mixer with a frequency mean from 28 by 16 to 28 values. The diagram shows the three-window stem, original ConvTs and ten-logit classifier.](figures/experiment-e8-details.png)
 
 - **Input and model.** Use E2’s three-window input, joint stem and original ConvTs. Use E5’s mean-only readout. This removes the GRU and its mixer from E2 and preserves the same input for the two GRU-removal comparisons.
 - **Checkpoint.** Load `task1_1.ckpt`, widen the stem as in E2, then remove `bgru2d_4_1` and `param3`. Reuse the direct path and classifier.
@@ -215,7 +237,7 @@ The course deliverables are the report, code, presentation and slides. Include t
 [ntu-report]: https://dcase.community/documents/challenge2025/technical_reports/DCASE2023_TAN_72_t1.pdf#page=2
 [ckpt]: https://github.com/joesephgit/DCASE2025/blob/main/Tan_SNTLNTU_task1/ckpts/task1_1.ckpt
 [infer]: https://github.com/joesephgit/DCASE2025/blob/main/Tan_SNTLNTU_task1/Tan_SNTLNTU_task1_1.py
-[net]: https://github.com/joesephgit/DCASE2025/blob/main/Tan_SNTLNTU_task1/models/ntu_baseline_1.py
+[net]: https://github.com/joesephgit/DCASE2025/blob/4c7f3ca525a4c09bf23660719721a196a1d0bf23/Tan_SNTLNTU_task1/models/ntu_baseline_1.py
 [train]: https://github.com/joesephgit/DCASE2025/blob/main/train_base_dcase_2025.py
 [ntu-profile]: https://github.com/joesephgit/DCASE2025/blob/main/test_complexity.py
 [profiler]: https://github.com/CPJKU/dcase2025_task1_baseline/blob/main/helpers/complexity.py
