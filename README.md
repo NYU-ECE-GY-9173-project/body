@@ -13,14 +13,14 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 | [E0](E0_reproduce_NTU.ipynb) | Score the released NTU checkpoint |
 | [E1](E1_finetune_NTU.ipynb) | Fine-tune the original NTU architecture |
 | [E2](E2_three_window_input_recipe.ipynb) | Stack three log-mel windows at the input |
-| [E3](E3_convt_hierarchy_recipe.ipynb) | Replace the grouped ConvT pairs with four-lane blocks |
+| [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) | Compare tuning the replacement ConvT lanes and gates with full-network fine-tuning |
 | [E4](E4_three_windows_and_hierarchy_recipe.ipynb) | Combine E2 and E3 |
 | [E5](E5_hierarchy_mean_only.ipynb) | Use E4 with a mean-only head |
 | [E6](E6_hierarchy_gru32.ipynb) | Use E4 with a 32-unit GRU |
 | [E7](E7_frequency_hierarchy.ipynb) | Replace E1’s recurrent branch with a frequency hierarchy |
 | [E8](E8_three_windows_mean_only.ipynb) | Use E2 with the mean-only head |
 
-E1–E8 default to 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed now, set `SEEDS = (17,)` in each notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
+The single-run schedule uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed now, set `SEEDS = (17,)` in each notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
 
 The E2–E4 recipe notebooks also accept a batch of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the pilot or final mode. The originals are in [backup](backup/). [Recipe settings and result paths](plan.md)
 
@@ -40,4 +40,4 @@ The first data setup can download about 27.5 GB of [TAU archives](https://zenodo
 
 ## Results to share for analysis
 
-Send the `result/<experiment>/<experiment>_analysis.zip` archives for the completed experiments. They include per-clip predictions, accuracy and log loss, model complexity, timing, and run settings. E1–E8 also include per-seed training histories and a summary. Trained weights are saved separately as `result/<experiment>/seed_<N>/model_fp16.pt`. E2 and E3 pilot results are saved under `result/<experiment>/pilots/<setting>/`.
+Send the `result/<experiment>/<experiment>_analysis.zip` archives for the completed experiments. They include per-clip predictions, accuracy and log loss, model complexity, timing, and run settings. E1–E8 also include per-seed training histories and a summary. Trained weights are saved separately as `result/<experiment>/seed_<N>/model_fp16.pt`. E2 pilot results use `result/E2/pilots/<setting>/`. E3 partFT saves each recipe’s analysis ZIP under `result/E3/partFT/<mode>/<recipe>/`, with `pilots` for the pilot mode. Share the ZIPs and the batch’s `recipe_comparison.csv` and `training_timing.json` when available.

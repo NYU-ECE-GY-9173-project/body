@@ -87,7 +87,7 @@ The estimates below assume full-model fine-tuning with the common schedule in th
 ![E3 replaces the grouped pairs in all three NTU ConvTs with four-lane modules. The diagram shows the exact pooled, convolved and aligned sizes in each lane.](figures/experiment-e3-details.png)
 
 - **Input and model.** NTU’s single-window log-mel and original stem. Put the four-lane hierarchy in all three ConvTs and keep GRU-64.
-- **Checkpoint.** Reuse the pointwise projections and surrounding network. Copy or crop the checkpoint’s grouped kernels and copy BatchNorm as described above. Fine-tune the new lanes and gates along with the rest of the model.
+- **Checkpoint.** Reuse the pointwise projections and surrounding network. Copy or crop the checkpoint’s grouped kernels and copy BatchNorm as described above. E3 partFT updates the replacement lanes and gates. The archived full-model notebook fine-tunes the entire network.
 - **Expected performance.** Pooled lanes can improve recognition when a cue spans a larger region. Cropping the late kernels may reduce the value of the pretrained filters. Expect a modest change around E1 and use **+0.5 pp** as the improvement target.
 - **Time on A100.** **0.9–2.4 h per seed**.
 
@@ -204,7 +204,7 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 
 ### Training recipe batches for E2–E4
 
-Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. The notebook trains the selected recipes in order on one GPU. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E2 recipes](E2_three_window_input_recipe.ipynb) · [E3 recipes](E3_convt_hierarchy_recipe.ipynb) · [E4 recipes](E4_three_windows_and_hierarchy_recipe.ipynb)
+Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. The notebook trains the selected recipes in order on one GPU. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E2 recipes](E2_three_window_input_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E4 recipes](E4_three_windows_and_hierarchy_recipe.ipynb)
 
 ```python
 RECIPE_MODE = "pilot"  # TOD: CHOOSING
@@ -227,9 +227,15 @@ SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
 
 All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epoch and MixStyle alpha 0.3. The masking parameter samples widths from zero through one less than its value. `cosine40` gives the optimizer more updates and stretches the cosine decay. Pick finalists using held-out macro accuracy and log loss. For an architecture comparison, evaluate E1 with the same selected recipe. [NTU training code][train]
 
-**Result naming.** Under `/home/hw3961/DCASE2025_TASK1/`, pilot recipes write to `result/E2/pilots/<recipe>/` and final recipes to `result/E2/<recipe>/`. Substitute E3 or E4 when running those notebooks. A run stores `run_info.json`, `summary.json`, and a `seed_<N>/` folder for each FP16 export, prediction file, timing and training history. The ZIP names include the mode and recipe, for example `E2_pilot_lower-lr_analysis.zip` and `E2_final_lower-lr_analysis.zip`. Share the selected ZIPs and `recipe_comparison.csv` from `result/E2/pilots/` or `result/E2/`.
+**Result naming.** Under `/home/hw3961/DCASE2025_TASK1/`, pilot recipes write to `result/E2/pilots/<recipe>/` and final recipes to `result/E2/<recipe>/`. Substitute E4 when running the E4 notebook. E3 partFT uses the dedicated path below. A run stores `run_info.json`, `summary.json`, and a `seed_<N>/` folder for each FP16 export, prediction file, timing and training history. The ZIP names include the mode and recipe, for example `E2_pilot_lower-lr_analysis.zip` and `E2_final_lower-lr_analysis.zip`. Share the selected ZIPs and `recipe_comparison.csv` from `result/E2/pilots/` or `result/E2/`.
 
 **Resume.** Rerun the notebook with the same recipe parameters and seed list after an interruption. It reuses completed seed results and reads the last saved epoch from `/scratch/hw3961/DCASE2025_TASK1/checkpoints/E2/pilots/<recipe>/seed_<N>/resume.pt` for a pilot, or from the corresponding path without `pilots/` for a final run. Use a new recipe name when changing its settings.
+
+#### E3 partial fine-tuning
+
+E3 partFT trains **5,268 parameters** in the three replacement ConvT modules. The replacement lanes update their BatchNorm statistics. The inherited parameters and BatchNorm statistics are frozen, including those in the original stem and ConvT pointwise projections. The FP16 inference cost is **122,222 parameter bytes and 12,212,316 model MACs per clip**. [E3 partFT notebook](E3_convt_hierarchy_partFT.ipynb)
+
+E3 partFT defaults to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43. It uses zero DataLoader workers to match the saved full-model recipe runs. Select `final_paral` to run the recipes together on one GPU. Sequential results use `result/E3/partFT/final/<recipe>/`, with matching `checkpoints/E3/partFT/final/<recipe>/` folders in scratch. Compare the two E3 training scopes using matched recipes, seeds, and data loader settings.
 
 ## Single-A100 schedule
 
