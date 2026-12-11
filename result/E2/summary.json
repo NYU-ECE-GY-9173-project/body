@@ -26,7 +26,7 @@
     "29": "NVIDIA H200",
     "43": "NVIDIA H200"
   },
-  "cache_build_seconds_this_run": 52.69058815203607,
+  "cache_build_seconds_this_run": 0.0,
   "overall_macro_accuracy": {
     "mean": 0.5946527209027209,
     "sample_std": 0.003902618231396136

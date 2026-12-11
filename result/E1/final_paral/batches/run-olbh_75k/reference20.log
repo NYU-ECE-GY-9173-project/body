@@ -1,0 +1,73 @@
+Waiting for another run to release /home/hw3961/DCASE2025_TASK1/data/dcase2025_assets/.prepare.lock.
+Checking the official split metadata.
+Checking existing audio  |  0 files  |  0:00:00 elapsed
+Checking existing audio  |  64,580 files  |  0:00:03 elapsed
+Reusing all 64,580 required WAVs.
+E1: 34,900 training clips and 29,680 development-test clips prepared.
+Using NVIDIA H200 on cuda:0 with PyTorch 2.7.1+cu118. DataLoader workers: 0.
+E1 final_paral recipe 1/1: reference20 (train).
+E1 results: /home/hw3961/DCASE2025_TASK1/result/E1/final_paral/reference20
+E1 seed 1/3 (seed 17).
+Reusing training features in /scratch/hw3961/DCASE2025_TASK1/features/train_power_279e2fb0bcc79f9b.npy.
+Seed 17 epoch 01/20: loss 0.8813, lr 0.0003, 44.3 s
+Seed 17 epoch 02/20: loss 0.8727, lr 0.000298172, 51.8 s
+Seed 17 epoch 03/20: loss 0.8657, lr 0.000292709, 52.0 s
+Seed 17 epoch 04/20: loss 0.8532, lr 0.000283762, 51.9 s
+Seed 17 epoch 05/20: loss 0.8661, lr 0.000271574, 51.8 s
+Seed 17 epoch 06/20: loss 0.8766, lr 0.000256477, 52.0 s
+Seed 17 epoch 07/20: loss 0.8215, lr 0.000238885, 51.9 s
+Seed 17 epoch 08/20: loss 0.8545, lr 0.000219276, 52.3 s
+Seed 17 epoch 09/20: loss 0.8415, lr 0.000198186, 52.0 s
+Seed 17 epoch 10/20: loss 0.8928, lr 0.000176191, 52.3 s
+Seed 17 epoch 11/20: loss 0.8754, lr 0.00015389, 52.1 s
+Seed 17 epoch 12/20: loss 0.8350, lr 0.000131893, 51.8 s
+Seed 17 epoch 13/20: loss 0.8485, lr 0.000110799, 51.6 s
+Seed 17 epoch 14/20: loss 0.8437, lr 9.11836e-05, 52.2 s
+Seed 17 epoch 15/20: loss 0.8420, lr 7.35828e-05, 51.8 s
+Seed 17 epoch 16/20: loss 0.8457, lr 5.84766e-05, 52.1 s
+Seed 17 epoch 17/20: loss 0.8336, lr 4.62772e-05, 51.8 s
+Seed 17 epoch 18/20: loss 0.8083, lr 3.73175e-05, 52.0 s
+Seed 17 epoch 19/20: loss 0.8363, lr 3.18419e-05, 51.9 s
+Seed 17 epoch 20/20: loss 0.8153, lr 3e-05, 51.7 s
+E1 seed 2/3 (seed 29).
+Seed 29 epoch 01/20: loss 0.9136, lr 0.0003, 51.5 s
+Seed 29 epoch 02/20: loss 0.8610, lr 0.000298172, 51.7 s
+Seed 29 epoch 03/20: loss 0.8300, lr 0.000292709, 51.6 s
+Seed 29 epoch 04/20: loss 0.8555, lr 0.000283762, 51.9 s
+Seed 29 epoch 05/20: loss 0.8925, lr 0.000271574, 51.9 s
+Seed 29 epoch 06/20: loss 0.7846, lr 0.000256477, 51.6 s
+Seed 29 epoch 07/20: loss 0.8471, lr 0.000238885, 51.9 s
+Seed 29 epoch 08/20: loss 0.8585, lr 0.000219276, 51.0 s
+Seed 29 epoch 09/20: loss 0.8506, lr 0.000198186, 51.7 s
+Seed 29 epoch 10/20: loss 0.8145, lr 0.000176191, 51.8 s
+Seed 29 epoch 11/20: loss 0.8159, lr 0.00015389, 51.9 s
+Seed 29 epoch 12/20: loss 0.8535, lr 0.000131893, 52.0 s
+Seed 29 epoch 13/20: loss 0.8609, lr 0.000110799, 51.8 s
+Seed 29 epoch 14/20: loss 0.8336, lr 9.11836e-05, 51.8 s
+Seed 29 epoch 15/20: loss 0.8380, lr 7.35828e-05, 51.9 s
+Seed 29 epoch 16/20: loss 0.8156, lr 5.84766e-05, 51.8 s
+Seed 29 epoch 17/20: loss 0.7921, lr 4.62772e-05, 51.7 s
+Seed 29 epoch 18/20: loss 0.8497, lr 3.73175e-05, 52.2 s
+Seed 29 epoch 19/20: loss 0.8519, lr 3.18419e-05, 52.2 s
+Seed 29 epoch 20/20: loss 0.8328, lr 3e-05, 51.8 s
+E1 seed 3/3 (seed 43).
+Seed 43 epoch 01/20: loss 0.8857, lr 0.0003, 51.4 s
+Seed 43 epoch 02/20: loss 0.8695, lr 0.000298172, 52.0 s
+Seed 43 epoch 03/20: loss 0.8985, lr 0.000292709, 51.9 s
+Seed 43 epoch 04/20: loss 0.8680, lr 0.000283762, 52.1 s
+Seed 43 epoch 05/20: loss 0.8384, lr 0.000271574, 51.7 s
+Seed 43 epoch 06/20: loss 0.8285, lr 0.000256477, 52.0 s
+Seed 43 epoch 07/20: loss 0.8444, lr 0.000238885, 52.0 s
+Seed 43 epoch 08/20: loss 0.8359, lr 0.000219276, 51.9 s
+Seed 43 epoch 09/20: loss 0.8250, lr 0.000198186, 51.9 s
+Seed 43 epoch 10/20: loss 0.8128, lr 0.000176191, 51.8 s
+Seed 43 epoch 11/20: loss 0.8049, lr 0.00015389, 51.8 s
+Seed 43 epoch 12/20: loss 0.8441, lr 0.000131893, 51.8 s
+Seed 43 epoch 13/20: loss 0.8233, lr 0.000110799, 51.9 s
+Seed 43 epoch 14/20: loss 0.8316, lr 9.11836e-05, 51.9 s
+Seed 43 epoch 15/20: loss 0.8355, lr 7.35828e-05, 51.3 s
+Seed 43 epoch 16/20: loss 0.8227, lr 5.84766e-05, 51.8 s
+Seed 43 epoch 17/20: loss 0.8287, lr 4.62772e-05, 51.7 s
+Seed 43 epoch 18/20: loss 0.8373, lr 3.73175e-05, 51.9 s
+Seed 43 epoch 19/20: loss 0.7825, lr 3.18419e-05, 51.5 s
+Seed 43 epoch 20/20: loss 0.8164, lr 3e-05, 51.8 s

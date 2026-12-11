@@ -1,0 +1,72 @@
+Checking the official split metadata.
+Checking existing audio  |  0 files  |  0:00:00 elapsed
+Checking existing audio  |  64,580 files  |  0:00:00 elapsed
+Reusing all 64,580 required WAVs.
+E1: 34,900 training clips and 29,680 development-test clips prepared.
+Using NVIDIA H200 on cuda:0 with PyTorch 2.7.1+cu118. DataLoader workers: 0.
+E1 final_paral recipe 1/1: lower-lr (train).
+E1 results: /home/hw3961/DCASE2025_TASK1/result/E1/final_paral/lower-lr
+E1 seed 1/3 (seed 17).
+Reusing training features in /scratch/hw3961/DCASE2025_TASK1/features/train_power_279e2fb0bcc79f9b.npy.
+Seed 17 epoch 01/20: loss 0.8936, lr 0.0001, 47.8 s
+Seed 17 epoch 02/20: loss 0.8752, lr 9.93905e-05, 51.8 s
+Seed 17 epoch 03/20: loss 0.8679, lr 9.75697e-05, 52.1 s
+Seed 17 epoch 04/20: loss 0.8555, lr 9.45872e-05, 52.0 s
+Seed 17 epoch 05/20: loss 0.8687, lr 9.05245e-05, 51.8 s
+Seed 17 epoch 06/20: loss 0.8799, lr 8.54924e-05, 52.3 s
+Seed 17 epoch 07/20: loss 0.8254, lr 7.96283e-05, 52.0 s
+Seed 17 epoch 08/20: loss 0.8584, lr 7.30921e-05, 52.3 s
+Seed 17 epoch 09/20: loss 0.8471, lr 6.60621e-05, 52.2 s
+Seed 17 epoch 10/20: loss 0.8985, lr 5.87304e-05, 52.4 s
+Seed 17 epoch 11/20: loss 0.8821, lr 5.12968e-05, 52.2 s
+Seed 17 epoch 12/20: loss 0.8428, lr 4.39643e-05, 51.8 s
+Seed 17 epoch 13/20: loss 0.8572, lr 3.69329e-05, 51.7 s
+Seed 17 epoch 14/20: loss 0.8529, lr 3.03945e-05, 52.2 s
+Seed 17 epoch 15/20: loss 0.8519, lr 2.45276e-05, 51.9 s
+Seed 17 epoch 16/20: loss 0.8578, lr 1.94922e-05, 52.2 s
+Seed 17 epoch 17/20: loss 0.8448, lr 1.54257e-05, 51.9 s
+Seed 17 epoch 18/20: loss 0.8203, lr 1.24392e-05, 52.0 s
+Seed 17 epoch 19/20: loss 0.8482, lr 1.0614e-05, 51.9 s
+Seed 17 epoch 20/20: loss 0.8280, lr 1e-05, 51.5 s
+E1 seed 2/3 (seed 29).
+Seed 29 epoch 01/20: loss 0.9249, lr 0.0001, 51.8 s
+Seed 29 epoch 02/20: loss 0.8638, lr 9.93905e-05, 51.7 s
+Seed 29 epoch 03/20: loss 0.8307, lr 9.75697e-05, 51.6 s
+Seed 29 epoch 04/20: loss 0.8580, lr 9.45872e-05, 52.0 s
+Seed 29 epoch 05/20: loss 0.8951, lr 9.05245e-05, 51.9 s
+Seed 29 epoch 06/20: loss 0.7885, lr 8.54924e-05, 51.6 s
+Seed 29 epoch 07/20: loss 0.8505, lr 7.96283e-05, 52.1 s
+Seed 29 epoch 08/20: loss 0.8633, lr 7.30921e-05, 51.0 s
+Seed 29 epoch 09/20: loss 0.8558, lr 6.60621e-05, 51.8 s
+Seed 29 epoch 10/20: loss 0.8215, lr 5.87304e-05, 51.8 s
+Seed 29 epoch 11/20: loss 0.8232, lr 5.12968e-05, 52.3 s
+Seed 29 epoch 12/20: loss 0.8623, lr 4.39643e-05, 52.3 s
+Seed 29 epoch 13/20: loss 0.8699, lr 3.69329e-05, 52.1 s
+Seed 29 epoch 14/20: loss 0.8433, lr 3.03945e-05, 51.9 s
+Seed 29 epoch 15/20: loss 0.8490, lr 2.45276e-05, 52.0 s
+Seed 29 epoch 16/20: loss 0.8276, lr 1.94922e-05, 51.8 s
+Seed 29 epoch 17/20: loss 0.8040, lr 1.54257e-05, 51.8 s
+Seed 29 epoch 18/20: loss 0.8621, lr 1.24392e-05, 52.6 s
+Seed 29 epoch 19/20: loss 0.8654, lr 1.0614e-05, 52.4 s
+Seed 29 epoch 20/20: loss 0.8464, lr 1e-05, 51.8 s
+E1 seed 3/3 (seed 43).
+Seed 43 epoch 01/20: loss 0.8979, lr 0.0001, 51.9 s
+Seed 43 epoch 02/20: loss 0.8719, lr 9.93905e-05, 52.3 s
+Seed 43 epoch 03/20: loss 0.8992, lr 9.75697e-05, 52.1 s
+Seed 43 epoch 04/20: loss 0.8692, lr 9.45872e-05, 52.2 s
+Seed 43 epoch 05/20: loss 0.8404, lr 9.05245e-05, 51.9 s
+Seed 43 epoch 06/20: loss 0.8305, lr 8.54924e-05, 52.2 s
+Seed 43 epoch 07/20: loss 0.8477, lr 7.96283e-05, 52.2 s
+Seed 43 epoch 08/20: loss 0.8408, lr 7.30921e-05, 52.1 s
+Seed 43 epoch 09/20: loss 0.8307, lr 6.60621e-05, 52.0 s
+Seed 43 epoch 10/20: loss 0.8192, lr 5.87304e-05, 52.1 s
+Seed 43 epoch 11/20: loss 0.8138, lr 5.12968e-05, 51.7 s
+Seed 43 epoch 12/20: loss 0.8523, lr 4.39643e-05, 51.7 s
+Seed 43 epoch 13/20: loss 0.8320, lr 3.69329e-05, 52.0 s
+Seed 43 epoch 14/20: loss 0.8413, lr 3.03945e-05, 51.9 s
+Seed 43 epoch 15/20: loss 0.8462, lr 2.45276e-05, 51.4 s
+Seed 43 epoch 16/20: loss 0.8336, lr 1.94922e-05, 52.1 s
+Seed 43 epoch 17/20: loss 0.8409, lr 1.54257e-05, 51.8 s
+Seed 43 epoch 18/20: loss 0.8499, lr 1.24392e-05, 51.8 s
+Seed 43 epoch 19/20: loss 0.7952, lr 1.0614e-05, 51.6 s
+Seed 43 epoch 20/20: loss 0.8301, lr 1e-05, 50.8 s

@@ -1,0 +1,21 @@
+{
+  "device": "NVIDIA H200",
+  "batch_size": 1,
+  "warmup_clips": 30,
+  "measured_clips": 200,
+  "waveform_to_logits_including_transfer": {
+    "median_ms": 2.7759040240198374,
+    "p95_ms": 2.8248226270079613
+  },
+  "frontend_compute": {
+    "median_ms": 0.26944001019001007,
+    "p95_ms": 0.28935361206531524
+  },
+  "network_forward": {
+    "median_ms": 2.4549920558929443,
+    "p95_ms": 2.497012901306152
+  },
+  "peak_allocated_cuda_bytes": 81405440,
+  "single_vs_batch_max_logit_difference": 0.0,
+  "single_vs_batch_same_predictions": true
+}

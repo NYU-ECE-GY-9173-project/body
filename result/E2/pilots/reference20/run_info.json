@@ -1,0 +1,115 @@
+{
+  "python": "3.13.5",
+  "pytorch": "2.7.1+cu118",
+  "torchvision": "0.22.1+cu118",
+  "cuda": "11.8",
+  "gpu": "NVIDIA H200",
+  "host": "gh109.hpc.nyu.edu",
+  "loader_workers": 3,
+  "ntu_revision": "4c7f3ca525a4c09bf23660719721a196a1d0bf23",
+  "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+  "test_split_sha256": "99e17eb7950a26c46b2c35ae7f3020462f62bf1c6a9ba1b039bbf0a104ea19f9",
+  "training_split_sha256": "cacc595c8e4950a89544b6852b362a8a008c3f4d82b29eda5a5abb6fa4ecad1a",
+  "class_order": [
+    "airport",
+    "bus",
+    "metro",
+    "metro_station",
+    "park",
+    "public_square",
+    "shopping_mall",
+    "street_pedestrian",
+    "street_traffic",
+    "tram"
+  ],
+  "model_config": {
+    "variant_version": 1,
+    "experiment": "E2",
+    "ntu": {
+      "n_classes": 10,
+      "in_channels": 1,
+      "base_channels": 24,
+      "channels_multiplier": 1.5,
+      "expansion_rate": 2,
+      "divisor": 5
+    },
+    "input_channels": 3,
+    "replacement_convt_pairs": [],
+    "initial_full_lane_weight": null,
+    "readout": "GRU-64 and frequency mean"
+  },
+  "frontend": {
+    "sample_rate": 44100,
+    "window_lengths": [
+      2048,
+      4096,
+      8192
+    ],
+    "fft": 8192,
+    "hop": 1364,
+    "mel_bands": 256,
+    "epsilon": 1e-05,
+    "hann_energy_scaling": true
+  },
+  "experiment": "E2",
+  "training": {
+    "experiment": "E2",
+    "pilot": true,
+    "evaluation_split": "train-location holdout",
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0003,
+    "end_lr": 3e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "optimizer": "AdamW",
+    "warmup_epochs": 1,
+    "lr_decay": "cosine",
+    "new_DIR_augmentation": false,
+    "training_precision": "BF16 AMP with FP32 GRU",
+    "model": {
+      "variant_version": 1,
+      "experiment": "E2",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 3,
+      "replacement_convt_pairs": [],
+      "initial_full_lane_weight": null,
+      "readout": "GRU-64 and frequency mean"
+    },
+    "front_end": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        2048,
+        4096,
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": true
+    },
+    "train_count": 31070,
+    "evaluation_count": 3830,
+    "split25_sha256": "cacc595c8e4950a89544b6852b362a8a008c3f4d82b29eda5a5abb6fa4ecad1a",
+    "test_sha256": "99e17eb7950a26c46b2c35ae7f3020462f62bf1c6a9ba1b039bbf0a104ea19f9",
+    "training_filenames_sha256": "a6e2b4bf597ef67d2f7a239c9b262e9e73a77dc952d62dc4c9a632a61fc65819",
+    "evaluation_filenames_sha256": "859b70528b2ff6199d66e2003f5c5fc161d3c4f313572dc4c6af9dba865a83ca",
+    "starting_weights_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18"
+  },
+  "seeds": [
+    17
+  ],
+  "recipe": "reference20",
+  "recipe_mode": "pilot",
+  "analysis_archive": "E2_pilot_reference20_analysis.zip"
+}

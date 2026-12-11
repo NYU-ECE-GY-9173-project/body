@@ -4,6 +4,62 @@ Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-sc
 
 ## Results at a glance
 
+Development-test scores for the original 20-epoch E1–E8 runs are means over seeds 17, 29, and 43. E0 is a single checkpoint evaluation. Latency is the mean of each run’s batch-one waveform-to-logits median on one H200. [Detailed result analysis](result_analysis.md)
+
+| Experiment | Macro accuracy (%) | Unseen-device accuracy (%) | FP16 bytes | Model MACs/clip (M) | H200 latency (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E0 | 60.36 | 57.01 | 116,342 | 10.90 | 1.705 |
+| E1 | 59.35 | 55.80 | 116,342 | 10.90 | 1.703 |
+| E2 | 59.47 | 55.76 | 116,594 | 11.97 | 2.023 |
+| E3 | 57.91 | 54.26 | 122,222 | 12.21 | 2.816 |
+| E4 | 58.15 | 54.31 | 122,474 | 13.28 | 3.018 |
+| E5 | 57.80 | 53.59 | 90,984 | 12.84 | 2.808 |
+| E6 | 58.07 | 54.34 | 100,586 | 12.97 | 2.931 |
+| E7 | 59.20 | 55.38 | 86,934 | 10.48 | 1.819 |
+| E8 | 59.51 | 55.58 | 85,104 | 11.53 | 1.775 |
+
+![Development-test macro accuracy for the matched E0–E8 experiments.](figures/development_test_accuracy.png)
+
+### E1, E3 and E7 recipe scores
+
+Mean development-test accuracy across seeds 17, 29, and 43. E1 and E3 used `final_paral` with zero DataLoader workers. E7 used `final` with three workers. [E1 and E3 analysis](result_analysis.md#e1-and-e3-parallel-recipe-results) · [E7 analysis](result_analysis.md#e7-final-recipe-results)
+
+| Recipe | E1 macro (%) | E3 macro (%) | E7 macro (%) | E1 unseen (%) | E3 unseen (%) | E7 unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.36 | 57.96 | 59.20 | 55.78 | 54.17 | 55.38 |
+| `lower-lr` | **59.67** | 57.06 | **59.65** | **56.09** | 53.50 | **56.25** |
+| `cosine40` | 59.31 | **58.21** | 59.36 | 55.50 | **54.18** | 55.67 |
+
+### E4, E5 and E6 recipe scores
+
+Mean development-test accuracy across seeds 17, 29, and 43 in full-model `final` runs. E6 used three DataLoader workers. E4 and E5 used zero. [E4 and E5 analysis](result_analysis.md#e4-and-e5-final-recipe-results) · [E6 analysis](result_analysis.md#e6-final-recipe-results)
+
+| Recipe | E4 macro (%) | E5 macro (%) | E6 macro (%) | E4 unseen (%) | E5 unseen (%) | E6 unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.13 | 57.91 | 58.07 | 54.28 | 53.92 | 54.34 |
+| `lower-lr` | 57.16 | 56.87 | 57.07 | 53.75 | 53.32 | 53.62 |
+| `cosine40` | **58.61** | **58.38** | **58.44** | **54.54** | **54.14** | **54.35** |
+
+### E2 and E8 recipe scores
+
+Mean development-test accuracy across seeds 17, 29, and 43 from full-model `final` runs with three DataLoader workers. [Paired E8 and E2 analysis](result_analysis.md#e8-final-recipe-results)
+
+| Recipe | E2 macro (%) | E8 macro (%) | E8 − E2 macro (pp) | E2 unseen (%) | E8 unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.47 | 59.51 | +0.044 | 55.76 | 55.58 |
+| `lower-lr` | **59.71** | **59.72** | +0.004 | **56.23** | **55.99** |
+| `cosine40` | 59.59 | 59.41 | −0.184 | 55.76 | 55.38 |
+
+### E2 partial fine-tuning scores
+
+Mean development-test accuracy for matched full-model and stem-only `final` runs across seeds 17, 29, and 43. [Paired E2 partFT analysis](result_analysis.md#e2-partial-fine-tuning-results)
+
+| Recipe | Full macro (%) | PartFT macro (%) | PartFT − full macro (pp) | Full unseen (%) | PartFT unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.47 | 59.85 | +0.386 | 55.76 | 56.16 |
+| `lower-lr` | **59.71** | **59.95** | +0.239 | **56.23** | **56.34** |
+| `cosine40` | 59.59 | 59.93 | +0.334 | 55.76 | 56.29 |
+
 ### E3 partial fine-tuning scores
 
 Mean development-test accuracy over seeds 17, 29, and 43. E3 partFT used serial `final` and full-model E3 used `final_paral`, both with zero DataLoader workers. [Paired E3 partFT analysis](result_analysis.md#e3-partial-fine-tuning-results)
@@ -160,21 +216,7 @@ The estimates below assume full-model fine-tuning with the common schedule in th
 
 ## Parameter count and inference work
 
-The limits are **128,000 parameter bytes** (64,000 FP16 parameters) and **30 million MACs per one-second clip**. E1 is the cost reference. The audit reproduced its **116,342 bytes and 10,902,300 MACs** using the official helper with `torchinfo==1.8.0`. The table uses FP16 prototype parameter counts and the helper’s model MACs, plus the explicitly counted new weighted sums. The prototype checks used synthetic inputs. Measure costs again on the final exports. [Complexity rules][complexity] · [DCASE profiler][profiler] · [DCASE results][results]
-
-| Run | Parameters | FP16 bytes | Δ bytes vs E1 | Model MACs/clip | Δ MACs vs E1 | Model limits at FP16 |
-|---|---:|---:|---:|---:|---:|---|
-| E0 · Released NTU | 58,171 | 116,342 | 0 | 10,902,300 | 0 | Under both |
-| E1 · Fine-tuned NTU | 58,171 | 116,342 | 0 | 10,902,300 | 0 | Under both |
-| E2 · Three windows | 58,297 | 116,594 | +252 | 11,966,748 | +1,064,448 | Under both |
-| E3 · ConvT hierarchy | 61,111 | 122,222 | +5,880 | 12,212,316 | +1,310,016 | Under both |
-| E4 · Three windows + hierarchy | 61,237 | 122,474 | +6,132 | 13,276,764 | +2,374,464 | Under both |
-| E5 · E4 with mean-only head | 45,492 | 90,984 | −25,358 | 12,835,932 | +1,933,632 | Under both |
-| E6 · E4 with GRU-32 | 50,293 | 100,586 | −15,756 | 12,970,332 | +2,068,032 | Under both |
-| E7 · GRU replaced by frequency hierarchy | 43,467 | 86,934 | −29,408 | 10,478,156 | −424,144 | Under both |
-| E8 · E2 with mean-only head | 42,552 | 85,104 | −31,238 | 11,525,916 | +623,616 | Under both |
-
-E4 has **5,526 bytes** and **16,723,236 model MACs** of headroom before front-end work. Removing the GRU and mixer saves **31,490 bytes and 440,832 model MACs** for either E5 versus E4 or E8 versus E2. The smaller GRU in E6 saves **21,888 bytes and 306,432 model MACs** versus E4. Use FP16 for export because a dense FP32 export would exceed the storage cap for every variant.
+The limits are **128,000 parameter bytes** and **30 million model MACs per one-second clip**. E1 is the cost reference at **116,342 FP16 bytes and 10,902,300 model MACs**. Use FP16 for export. Estimate the changes below before training and verify them on the final exports. [Complexity rules][complexity] · [DCASE profiler][profiler]
 
 - **Joint stem.** `7 × 2 × 3 × 3 = 126` extra weights. Multiplying by `256 × 33` output locations adds **1,064,448 MACs**.
 - **ConvT hierarchy.** The original pairs have **2,328 parameters** including BatchNorm affine terms. Three 3-tap pairs per slot plus the gates use `3 × (312 + 2 × 720) + 12 = 5,268` parameters, a net increase of **2,940**. The convolution and BatchNorm count adds **204,096 MACs** relative to NTU. Count a further **1,105,920** for the four-term weighted sums. Average-pool arithmetic and max-pool comparisons add up to about **1.62 million scalar operations** across the three blocks. Record these and resize memory traffic separately.
@@ -186,7 +228,7 @@ E4 has **5,526 bytes** and **16,723,236 model MACs** of headroom before front-en
 1. **Parameter storage.** Reload the export, record the input shape and parameter dtypes, and compute `sum(p.numel() * p.element_size() for p in model.parameters())`. Count all weights, biases, normalization parameters and learned gates, including zeros. Record package size and peak memory separately because fixed feature buffers and runtime activations also occupy memory.
 2. **Model work.** Run the [official DCASE helper][profiler] on the reloaded network at batch size 1 with `[1, 1, 256, 33]` or `[1, 3, 256, 33]`. Use the reproduced E0 value to verify the profiling configuration. Add the weighted-sum MACs if the helper omits them (**1,105,920** for three hierarchical ConvTs and **1,792** for the frequency head). Check GRU cost against the actual sequence length of 28. Record average/max-pool work separately and recalculate the deltas and both cap checks using measured counts.
 3. **Latency and memory.** On the same hardware, warm up with 30 single clips and measure 200 fixed one-second clips, synchronizing the GPU around timing. Report median and 95th-percentile latency from the in-memory waveform to logits, front-end time, model-only forward time and peak allocated memory. For a sparse mel path, compare features and predictions with the dense path and report which implementation was timed. A100 timing documents the project setup. An embedded timing claim requires a measurement on the target.
-4. **Results table.** Report development-test accuracy and log loss from each exported model alongside actual parameter bytes, model MACs, changes versus E1, latency and cap status. Include the E5–E4 and E8–E2 deltas. Preserve the expected counts above to explain any differences after export.
+4. **Results table.** Report development-test accuracy and log loss from each exported model alongside actual parameter bytes, model MACs, changes versus E1, latency and cap status. Include the E5–E4 and E8–E2 deltas. Record the measured deltas and comparisons in the result analysis.
 
 ## Training and evaluation
 
@@ -214,9 +256,9 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 - **Metrics.** Compute the mean of the ten per-scene accuracies for overall macro accuracy. Also report multiclass log loss, class-wise accuracy and macro accuracy within the seen-device and S4–S6 groups. Average scores across independently evaluated seeds. Compare paired predictions and seeds, and use a recording-location bootstrap for confidence intervals. A control at 60.35% puts the **+0.5 pp** target at **60.85%**. [DCASE metrics][metrics]
 - **GRU ablation.** Compare **E5 − E4** with the ConvT hierarchy and **E8 − E2** with NTU’s ConvTs. Both pairs use the same three-window input. A positive difference between those two accuracy changes means the GRU-removal penalty was smaller with the ConvT replacement. Check the paired uncertainty and the unseen-device results before drawing that conclusion. Use E6 and E7 to assess the two alternative readouts.
 
-### Training recipe batches for E2–E4
+### Training recipe batches for E1–E8
 
-Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. The notebook trains the selected recipes in order on one GPU. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E2 recipes](E2_three_window_input_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E4 recipes](E4_three_windows_and_hierarchy_recipe.ipynb)
+Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](E2_three_window_input_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 recipes](E7_frequency_hierarchy_recipe.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](E8_three_windows_mean_only_partFT.ipynb)
 
 ```python
 RECIPE_MODE = "pilot"  # TOD: CHOOSING
@@ -225,9 +267,10 @@ SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
 
 | Mode | Training and scoring | Seeds |
 |---|---|---|
-| `"single"` | Use the individual run settings. Set `PILOT = True` for the three-epoch frontend or ConvT pilot. | `SEEDS` for full training, or 17 for a three-epoch pilot |
+| `"single"` | Use the individual run settings. In E2–E5, set `PILOT = True` for a three-epoch recording-location holdout. | `SEEDS` for full training, or 17 for a three-epoch pilot |
 | `"pilot"` | Use the same recording-location holdout for each selected recipe and score its final epoch on that holdout. | 17 |
-| `"final"` | Train the selected recipes on all 34,900 permitted clips and score them on the 29,680 development-test clips. | `SEEDS`, which defaults to 17, 29 and 43 |
+| `"final"` | Train the selected recipes sequentially on all 34,900 permitted clips and score them on the 29,680 development-test clips. | `SEEDS`, which defaults to 17, 29 and 43 |
+| `"final_paral"` | Start one training process per selected recipe on the allocated GPU. Each recipe trains its seeds in order. Score development-test sequentially after all workers exit. | Same as `"final"` |
 
 | Recipe | Epochs | Peak LR → final LR | `FREQ_MASK` | Freq-MixStyle probability |
 |---|---:|---|---:|---:|
@@ -239,15 +282,35 @@ SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
 
 All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epoch and MixStyle alpha 0.3. The masking parameter samples widths from zero through one less than its value. `cosine40` gives the optimizer more updates and stretches the cosine decay. Pick finalists using held-out macro accuracy and log loss. For an architecture comparison, evaluate E1 with the same selected recipe. [NTU training code][train]
 
-**Result naming.** Under `/home/hw3961/DCASE2025_TASK1/`, pilot recipes write to `result/E2/pilots/<recipe>/` and final recipes to `result/E2/<recipe>/`. Substitute E4 when running the E4 notebook. E3 partFT uses the dedicated path below. A run stores `run_info.json`, `summary.json`, and a `seed_<N>/` folder for each FP16 export, prediction file, timing and training history. The ZIP names include the mode and recipe, for example `E2_pilot_lower-lr_analysis.zip` and `E2_final_lower-lr_analysis.zip`. Share the selected ZIPs and `recipe_comparison.csv` from `result/E2/pilots/` or `result/E2/`.
+**Result folders.** New runs use `single/`, `pilots/`, `final/`, or `final_paral/` under `result/<experiment>/`. Recipes get their own folder within the mode. For a suffixed variant, set `RESULT_VARIANT` to that suffix so the variant has its own parent folder. For example, E5 final writes to `result/E5/final/<recipe>/` and E4 partFT final writes to `result/E4/partFT/final/<recipe>/`. Each recipe stores its run settings, summary, seed results, FP16 exports, and analysis ZIP. Share the ZIPs with the mode folder’s `recipe_comparison.csv` and `training_timing.json`.
 
-**Resume.** Rerun the notebook with the same recipe parameters and seed list after an interruption. It reuses completed seed results and reads the last saved epoch from `/scratch/hw3961/DCASE2025_TASK1/checkpoints/E2/pilots/<recipe>/seed_<N>/resume.pt` for a pilot, or from the corresponding path without `pilots/` for a final run. Use a new recipe name when changing its settings.
+**Resume.** Rerun with the same variant, mode, recipe parameters, seed list, and label. The scratch `checkpoints/` tree mirrors the result folders. Set `USE_LEGACY_RESULT_PATHS = True` to resume a previous unlabeled `single` or `final` run saved directly under the experiment or variant root. For a new run with an archived full-model E2 or E4 notebook, set `FINAL_TRIAL_LABEL` to use a dedicated trial folder.
 
-#### E3 partial fine-tuning
+#### Partial fine-tuning variants
+
+E2 partFT trains the **126 new weights** in the short- and medium-window slices of the widened stem. Initialize both slices to zero. Keep the pretrained long-window weights, the inherited network parameters, and BatchNorm running statistics fixed. Training dropout and the recipe augmentations remain active. At export, merge the two learned slices into the standard E2 stem, which keeps the FP16 inference model at **116,594 parameter bytes and 11,966,748 model MACs per clip**. [E2 partFT notebook](E2_three_window_input_partFT.ipynb)
 
 E3 partFT trains **5,268 parameters** in the three replacement ConvT modules. The replacement lanes update their BatchNorm statistics. The inherited parameters and BatchNorm statistics are frozen, including those in the original stem and ConvT pointwise projections. The FP16 inference cost is **122,222 parameter bytes and 12,212,316 model MACs per clip**. [E3 partFT notebook](E3_convt_hierarchy_partFT.ipynb)
 
-E3 partFT defaults to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43. It uses zero DataLoader workers to match the saved full-model recipe runs. Select `final_paral` to run the recipes together on one GPU. Sequential results use `result/E3/partFT/final/<recipe>/`, with matching `checkpoints/E3/partFT/final/<recipe>/` folders in scratch. Compare the two E3 training scopes using matched recipes, seeds, and data loader settings.
+E4 partFT trains the **126 stem weights** from E2 partFT and the **5,268 ConvT parameters** from E3 partFT, for **5,394 trainable parameters**. Its FP16 inference cost is **122,474 parameter bytes and 13,276,764 model MACs per clip**. [E4 partFT notebook](E4_three_windows_and_hierarchy_partFT.ipynb)
+
+E8 partFT trains the **126 short- and medium-window stem weights** using E2 partFT’s initialization and freezing. It keeps E8’s mean-only readout and exports at **85,104 FP16 parameter bytes and 11,525,916 model MACs per clip**. Compare E8 partFT with E8 full tuning to measure the effect of freezing, and with E2 partFT to measure GRU removal under the same training scope. It uses up to three DataLoader workers to match the saved E8 full-model and E2 partFT runs. [E8 partFT notebook](E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning settings](result/E8/reference20/run_info.json) · [E2 partFT settings](result/E2/partFT/reference20/run_info.json)
+
+All four partFT notebooks default to sequential `final` with `reference20`, `lower-lr`, and `cosine40`. Results use `result/<experiment>/partFT/final/<recipe>/` with matching scratch checkpoint folders. Compare each model with its full-model version at the same recipe, seed, split, and loader count. The saved full-model recipe batches used three loaders for E2 serial and E8, and zero for E3 and E4. E4 partFT versus E2 partFT measures the effect of adding and training the ConvT replacement with the three-window input. [E2 serial settings](result/E2/reference20/run_info.json) · [E3 parallel settings](result/E3/final_paral/reference20/run_info.json) · [E4 serial settings](result/E4/reference20/run_info.json)
+
+#### Parallel training in E1–E8
+
+Upload the notebook under its saved filename or set `PARALLEL_NOTEBOOK_PATH` to the saved copy. The active recipe notebooks display a live row for each parallel recipe with the current seed, epoch and batch count. The overall bar counts completed recipes. E6 and E7 default to `final` with full-model fine-tuning. Use the same recipe, seeds, loader count, and training scope in each readout comparison.
+
+**Compare E1 and full-model E3.** Use the same recipes and seeds for E1 and the archived full-model E3 notebook. Compare `lower-lr` minus `reference20` within each model for macro accuracy, unseen-device accuracy and log loss. The difference between those two changes estimates how the ConvT hierarchy changes the response to a lower learning rate. Apply the same comparison to `cosine40` for the longer schedule.
+
+**Compare sequential and parallel training.** Run one notebook with `"final"` and then with `"final_paral"` in the same H200 allocation. Use the same new `FINAL_TRIAL_LABEL`, recipes, and seeds. Set `SELECTED_RECIPES = ("reference20", "lower-lr")` and `SEEDS = (17,)` for a two-worker timing comparison.
+
+Sequential final batches use `final/` and parallel batches use `final_paral/` under the experiment or variant folder. A label puts both modes under `final_trials/<label>/<mode>/`. Each completed attempt saves `training_timing.json` under `batches/run-*/`, alongside the worker logs in parallel mode. Fresh batches also write a copy directly under the mode’s result folder. Use the two fresh copies to compare runtime.
+
+Speedup is sequential wall time divided by parallel wall time. The timer runs from dispatch until all FP16 training exports are ready, before development-test scoring. It includes worker startup and excludes building the shared feature cache. The timing file also records GPU capacity and peak whole-GPU memory sampled once a second during training. More workers share the GPU, CPU cores and storage bandwidth. Use a new label for each fresh comparison.
+
+For a serial run in the older notebook, use the elapsed time of the last code cell in Section 6 and compare it with `train_and_score_wall_seconds` in the new notebook’s `training_timing.json`. These durations cover training and scoring and include any training feature-cache build. Keep the same recipes, seeds, GPU and CPU allocation. If the older notebook built the cache and the new one reused it, report that difference separately.
 
 ## Single-A100 schedule
 
