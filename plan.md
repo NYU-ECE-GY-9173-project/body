@@ -30,7 +30,7 @@ Mean development-test accuracy across seeds 17, 29, and 43. E1 and E3 used `fina
 | `lower-lr` | **59.67** | 57.06 | **59.65** | **56.09** | 53.50 | **56.25** |
 | `cosine40` | 59.31 | **58.21** | 59.36 | 55.50 | **54.18** | 55.67 |
 
-### E4, E5 and E6 recipe scores
+### Original E4, E5 and E6 recipe scores
 
 Mean development-test accuracy across seeds 17, 29, and 43 in full-model `final` runs. E6 used three DataLoader workers. E4 and E5 used zero. [E4 and E5 analysis](result_analysis.md#e4-and-e5-final-recipe-results) · [E6 analysis](result_analysis.md#e6-final-recipe-results)
 
@@ -49,6 +49,18 @@ Mean development-test accuracy across seeds 17, 29, and 43 from full-model `fina
 | `reference20` | 59.47 | 59.51 | +0.044 | 55.76 | 55.58 |
 | `lower-lr` | **59.71** | **59.72** | +0.004 | **56.23** | **55.99** |
 | `cosine40` | 59.59 | 59.41 | −0.184 | 55.76 | 55.38 |
+
+### E4 redesign scores
+
+Full fine-tuning on the same three windows and seeds 17, 29 and 43. Original E4 uses cropped kernels and softmax fusion. The redesign preserves NTU’s kernels and adds gated residual paths. E2 keeps NTU’s ConvTs. [Paired comparisons and learned gates](result_analysis.md#e4-redesign-results)
+
+| Recipe | Original E4 macro (%) | Redesign macro (%) | E2 macro (%) | Δ vs original E4 (pp) | Δ vs E2 (pp) | Redesign unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.13 | 59.42 | 59.47 | +1.294 | −0.045 | 55.79 |
+| `lower-lr` | 57.16 | **59.70** | **59.71** | +2.540 | −0.015 | **56.16** |
+| `cosine40` | **58.61** | 59.58 | 59.59 | +0.971 | −0.017 | 55.81 |
+
+The redesign beat original E4 in all nine fits. It stayed within **0.05 pp** of full E2 on every recipe mean while using **8.0% more FP16 storage** and **16.7% more model MACs**. Use `lower-lr` to present the redesign and E2 as its simpler control. Differences use unrounded scores.
 
 ### E2 partial fine-tuning scores
 
@@ -210,8 +222,8 @@ The estimates below assume full-model fine-tuning with the common schedule in th
 
 The [redesigned E4 notebook](E4_three_windows_and_hierarchy_redesign.ipynb) keeps the three-window stem and GRU-64. In each ConvT, the original grouped pair has coefficient 1. Two independently trained copies process the half- and quarter-resolution maps, and a third path uses max pooling. The first block retains NTU’s 3-tap kernels and the two later blocks retain both 5-tap kernels on all convolutional paths. Each output is `main + g2 × half + g4 × quarter + gMax × peak`. The nine signed gates and the new stem slices start at zero. Check the initial logits against NTU, then fine-tune all parameters. The original E4 diagrams and scores above describe the earlier softmax design.
 
-- **Profile.** The model has **62,962 parameters**, **125,924 FP16 bytes** and **13,967,964 model MACs** per clip, including 829,440 residual MACs. This adds 3,450 bytes and 691,200 MACs over the earlier E4. The notebook checks both caps and saves the learned gates and measured costs for every exported model.
-- **Comparison.** Use full E2 to test the added hierarchy. Use original full E4 to test kernel preservation and residual fusion together. Three DataLoader workers match full E2 and original 20-epoch E4. The older E4 recipe batch used zero workers. Default outputs go to `result/E4/redesign/final/<recipe>/`, with the same paths under `checkpoints/` on scratch.
+- **Profile.** All nine exports matched the plan at **62,962 parameters**, **125,924 FP16 bytes** and **13,967,964 model MACs** per clip, including 829,440 residual MACs. This adds 3,450 bytes and 691,200 MACs over the earlier E4. Both limits are met, with **2,076 bytes** to spare. [Export profile](result/E4/redesign/final/lower-lr/seed_17/complexity.json)
+- **Comparison.** Compare the redesign with full E2 to test the added hierarchy and with original full E4 to test kernel preservation and residual fusion together. Three DataLoader workers match full E2 and the original 20-epoch E4 run. The older E4 recipe batch used zero workers. Default outputs go to `result/E4/redesign/final/<recipe>/`, with the same paths under `checkpoints/` on scratch. [Redesign results](result/E4/redesign/final/recipe_comparison.csv)
 
 ### E5 · Combined model with mean-only head
 
@@ -325,7 +337,7 @@ SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
 
 All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epoch and MixStyle alpha 0.3. The masking parameter samples widths from zero through one less than its value. `cosine40` gives the optimizer more updates and stretches the cosine decay. Pick finalists using held-out macro accuracy and log loss. For an architecture comparison, evaluate E1 with the same selected recipe. [NTU training code][train]
 
-**Result folders.** New runs use `single/`, `pilots/`, `final/`, or `final_paral/` under `result/<experiment>/`. Recipes get their own folder within the mode. For a suffixed variant, set `RESULT_VARIANT` to that suffix so the variant has its own parent folder. For example, E5 final writes to `result/E5/final/<recipe>/` and E4 partFT final writes to `result/E4/partFT/final/<recipe>/`. Each recipe stores its run settings, summary, seed results, FP16 exports, and analysis ZIP. Share the ZIPs with the mode folder’s `recipe_comparison.csv` and `training_timing.json`.
+**Result folders.** New runs use `single/`, `pilots/`, `final/`, or `final_paral/` under `result/<experiment>/`. Recipes get their own folder within the mode. For a suffixed variant, set `RESULT_VARIANT` to that suffix so the variant has its own parent folder. For example, E5 final writes to `result/E5/final/<recipe>/` and E4 partFT final writes to `result/E4/partFT/final/<recipe>/`. Each recipe stores its run settings, summary, seed results, FP16 exports, and analysis ZIP. Share the ZIPs with the mode folder’s `recipe_comparison.csv` and timing records. For resumed runs include `batches/run-*/training_timing.json` and each seed’s `training_history.csv`.
 
 **Resume.** Rerun with the same variant, mode, recipe parameters, seed list, and label. The scratch `checkpoints/` tree mirrors the result folders. Set `USE_LEGACY_RESULT_PATHS = True` to resume a previous unlabeled `single` or `final` run saved directly under the experiment or variant root. For a new run with an archived full-model E2 or E4 notebook, set `FINAL_TRIAL_LABEL` to use a dedicated trial folder.
 

@@ -6,7 +6,7 @@ The [experiment plan](plan.md) includes the model diagrams, checkpoint initializ
 
 ## Run on NYU HPC
 
-Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a Python notebook session on one A100, H100, or H200 and select **Run All**. Sections 1 and 2 can also run in a CPU session to prepare the data.
+Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a Python notebook session on one A100, H100, H200 or L40S and select **Run All**. Sections 1 and 2 can also run in a CPU session to prepare the data.
 
 | Notebook | Experiment |
 |---|---|
@@ -45,7 +45,9 @@ The first data setup can download about 27.5 GB of [TAU archives](https://zenodo
 
 ## Results to share for analysis
 
-Share the analysis ZIPs for completed experiments. They include predictions, scores, complexity, timing, and settings. The recipe batches also save `recipe_comparison.csv` and `training_timing.json` in the batch folder. FP16 exports are saved in each run's `seed_<N>/` directories.
+Share the analysis ZIPs for completed experiments. They include predictions, scores, complexity, timing, and settings. Include the mode folder’s `recipe_comparison.csv`. For resumed runs, include `batches/run-*/training_timing.json` from each attempt. Only fresh batches write a timing copy directly in the mode folder. FP16 exports are saved in each run's `seed_<N>/` directories.
+
+The [E4 redesign comparison](result_analysis.md#e4-redesign-results) covers the three full-model recipes, learned residual gates, measured complexity and the resumed H200/L40S run. [Recipe scores](result/E4/redesign/final/recipe_comparison.csv)
 
 E7 partFT trains the 1,040 new hierarchy parameters. The default `recipe_comparison.csv` reports differences from the saved full E7 means and from the direct frequency mean on the same clips. The notebook includes the full E7 reference scores. Each analysis ZIP includes the bypass predictions in `direct_mean.csv`.
 

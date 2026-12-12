@@ -1,6 +1,6 @@
 # DCASE 2025 Task 1 result analysis
 
-The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. All E4 scores here refer to the original hierarchy. The residual redesign has yet to be trained. [Experiment plan](plan.md)
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. E4 denotes the original softmax hierarchy unless explicitly labeled [E4 redesign](#e4-redesign-results). [Experiment plan](plan.md)
 
 ## Evaluation setup
 
@@ -644,6 +644,73 @@ Removing the hierarchy and mixer would leave **42,426 parameters**. Subtracting 
 
 Both training scopes export the same E7 architecture, below the 128,000-byte and 30-million-MAC limits. PartFT bulk scoring also evaluated the direct mean. The different GPUs, training scopes and scoring work prevent attributing the wall-time difference to either GPU or to freezing alone. The bypass has no standalone latency measurement.
 
+## E4 redesign results
+
+**The redesign recovered the accuracy lost in original E4. Full E2 achieved essentially the same scores at lower cost.** With `lower-lr`, redesigned E4 reached **59.70% overall and 56.16% on unseen devices**, up **2.54 pp** and **2.41 pp** from original E4. Full E2 reached **59.71% and 56.23%** with the same three-window input and GRU-64. The extra residual paths increased model MACs by **16.7%** over E2.
+
+### What changed in the ConvT blocks?
+
+Original E4 cropped NTU’s two later 5-tap convolution pairs to three taps and mixed the four lanes with a softmax. The redesign kept the original 3-, 5- and 5-tap pairs, copied each pair into the half- and quarter-resolution paths, and added three signed residuals to each main path. The main coefficient stayed at one. The nine gates and two new input slices started at zero. Each recipe’s two-clip initialization check reported **zero maximum FP32 logit difference** from NTU. All 62,962 parameters and all BatchNorm running statistics then adapted during training. [Notebook](E4_three_windows_and_hierarchy_redesign.ipynb) · [Initialization check](result/E4/redesign/final/lower-lr/init_checks.json)
+
+The main comparisons use full-model `final` runs with identical checkpoint and split hashes, three input windows, AdamW schedules, augmentation settings, and seeds 17, 29 and 43. E2 and the redesign used three DataLoader workers. Original E4’s recipe batch used zero. Most redesign training ran on an L40S, while both controls used an H200. The paired intervals below measure recording-location uncertainty conditional on these fits. [Redesign settings](result/E4/redesign/final/lower-lr/run_info.json) · [Original E4 settings](result/E4/lower-lr/run_info.json) · [E2 settings](result/E2/lower-lr/run_info.json)
+
+### Recipe choice
+
+| Recipe | Macro by seed 17 / 29 / 43 (%) | Macro ± SD (%) | Seen (%) | Unseen (%) | Log loss | Training min/seed | L40S latency (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.929 / 59.878 / 59.454 | 59.420 ± 0.476 | 61.24 | 55.79 | 1.1372 | 3.34 | 3.346 |
+| `lower-lr` | 59.622 / 59.571 / 59.896 | **59.696 ± 0.175** | **61.47** | **56.16** | **1.1252** | 3.25 | 3.359 |
+| `cosine40` | 59.516 / 59.687 / 59.528 | 59.577 ± 0.095 | 61.46 | 55.81 | 1.1408 | 6.50 | 3.298 |
+
+*Table 42. E4 redesign on development-test. Training time averages the recorded epoch loops. Latency averages the three per-seed batch-one waveform-to-logits medians, each based on 200 clips after 30 warm-ups.* [Recipe results](result/E4/redesign/final/recipe_comparison.csv) · [Latency example](result/E4/redesign/final/lower-lr/seed_17/timing.json)
+
+Use **`lower-lr`** for this architecture. At 20 epochs, reducing peak learning rate from 0.0003 to 0.0001 improved macro accuracy by **0.276 pp** [0.072, 0.471] and unseen accuracy by **0.370 pp** [0.022, 0.700]. Two of three seeds improved. Against `cosine40`, the macro difference was only **+0.120 pp** [−0.161, +0.392], but `lower-lr` halved training time and reduced log loss by **0.0156** [0.0085, 0.0232]. The 40-epoch recipe also raised the peak learning rate, so this comparison cannot isolate training duration.
+
+### Original E4 and E2 controls
+
+| Recipe | Control | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss |
+| --- | --- | ---: | ---: | ---: |
+| `reference20` | Original E4 | +1.294 [+0.667, +1.927] | +1.512 [+0.577, +2.477] | −0.0301 |
+| `lower-lr` | Original E4 | **+2.540 [+1.786, +3.314]** | **+2.407 [+1.229, +3.629]** | −0.0782 |
+| `cosine40` | Original E4 | +0.971 [+0.415, +1.541] | +1.279 [+0.416, +2.151] | −0.0187 |
+| `reference20` | Full E2 | −0.045 [−0.175, +0.073] | +0.034 [−0.167, +0.225] | −0.0024 |
+| `lower-lr` | Full E2 | −0.015 [−0.136, +0.114] | −0.064 [−0.224, +0.103] | +0.0025 |
+| `cosine40` | Full E2 | −0.017 [−0.157, +0.127] | +0.054 [−0.193, +0.305] | −0.0014 |
+
+*Table 43. Redesign minus the full-model control under the same recipe. Positive accuracy and negative log-loss differences favor the redesign. Intervals use 10,000 paired recording-location resamples.* [Original E4 recipes](result/E4/recipe_comparison.csv) · [Full E2 recipes](result/E2/recipe_comparison.csv)
+
+- **Recovery over original E4.** Overall accuracy improved in all nine matched fits. At `lower-lr`, the mean improved on every device and scene. The largest increases were S6 (+4.42 pp) and public square (+9.87 pp). Against the separate three-worker original E4 baseline at `reference20`, the redesign still gained **1.266 pp** [0.584, 1.955]. Comparing each design’s best recipe reduced the gap to **1.090 pp** (redesign `lower-lr` versus original `cosine40`). Kernel preservation and residual fusion changed together, so the gains cannot be assigned to one of them. [Three-worker original E4](result/E4/summary.json) · [Redesign lower-lr](result/E4/redesign/final/lower-lr/summary.json)
+- **Added value over E2.** The full E2 comparison tests whether adding the hierarchy to intact NTU convolutions helped. All three macro gaps were below 0.05 pp in magnitude, and all three intervals included zero. At `lower-lr`, the redesign changed an average of **822 of 29,680 predictions** per seed. It corrected about 271 errors and introduced 276. Airport improved by 0.90 pp while shopping mall fell by 1.31 pp. These changes largely canceled out. [E2 predictions](result/E2/lower-lr/seed_17/predictions.csv) · [Redesign predictions](result/E4/redesign/final/lower-lr/seed_17/predictions.csv)
+- **Project target.** The redesign fell short of the planned **+0.5 pp over E1**. Its gains were +0.064, +0.022 and +0.268 pp in recipe order. E1 ran in parallel with zero loader workers. At `lower-lr`, the redesign trailed stem-only E2 by **0.255 pp** [−0.737, +0.229] and the released E0 by **0.664 pp** [−1.228, −0.086]. [E1 recipes](result/E1/final_paral/recipe_comparison.csv) · [E2 partFT](result/E2/partFT/lower-lr/summary.json) · [E0](result/E0/metrics.json)
+
+### Learned residual gates
+
+| Recipe | First ConvT | Parallel ConvT 1 | Parallel ConvT 2 |
+| --- | ---: | ---: | ---: |
+| `reference20` | +0.0022 / −0.0040 / −0.0008 | +0.0256 / +0.0116 / −0.0053 | +0.0424 / +0.0143 / −0.0074 |
+| `lower-lr` | −0.0029 / −0.0043 / +0.0029 | +0.0122 / +0.0074 / −0.0042 | +0.0200 / +0.0084 / −0.0034 |
+| `cosine40` | +0.0098 / −0.0084 / −0.0088 | +0.0441 / +0.0189 / −0.0041 | +0.0638 / +0.0224 / −0.0118 |
+
+*Table 44. Each cell gives the mean FP16 coefficients for half resolution / quarter resolution / max pool across seeds. These are signed multipliers with the main path fixed at 1.* [Gate history](result/E4/redesign/final/lower-lr/seed_17/training_history.csv) · [Exported gates](result/E4/redesign/final/lower-lr/seed_17/complexity.json)
+
+All 81 exported gates moved away from zero. The half-resolution path in the second parallel ConvT had the largest absolute coefficient in every fit. The later blocks consistently added both average-pooled outputs and subtracted the max-pooled output. Larger coefficients under `cosine40` did not yield better mean accuracy. Branch activation scales also affect the output, so gate magnitudes alone cannot show which paths are useful.
+
+**Next test.** On the saved `lower-lr` exports, compare the normal prediction with all nine gates set to zero, then retain only the two later half-resolution paths. Keep the trained weights and BatchNorm statistics fixed. This would isolate the branches’ inference contribution without retraining. Full E2 remains the simpler choice for the current three-window, GRU-64 comparison.
+
+### Measured cost and resumed training
+
+| Model | Parameters | FP16 bytes | Model MACs/clip | Timing GPU | Batch-one latency (ms) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Full E2 | 58,297 | 116,594 | 11,966,748 | H200 | 1.875 |
+| Original full E4 | 61,237 | 122,474 | 13,276,764 | H200 | 3.082 |
+| Redesigned full E4 | 62,962 | 125,924 | 13,967,964 | L40S | 3.359 |
+
+*Table 45. All nine redesign exports matched the planned parameter and MAC counts. Latencies use `lower-lr` and include the frontend. Hardware differs, so these times cannot isolate the architecture’s latency cost.* [E2 profile](result/E2/lower-lr/seed_17/complexity.json) · [Original E4 profile](result/E4/lower-lr/seed_17/complexity.json) · [Redesign profile](result/E4/redesign/final/lower-lr/seed_17/complexity.json)
+
+The redesign leaves **2,076 FP16 bytes** and **16,032,036 model MACs** under the two limits. The profiler counted 13,138,524 MACs, with 829,440 added for the residual sums. Compared with original E4, this costs **3,450 additional bytes and 691,200 MACs**. Compared with E2, it costs **9,330 bytes (+8.0%) and 2,001,216 MACs (+16.7%)**. The model counts exclude handcrafted feature extraction.
+
+The nine histories contain **240 completed epochs**, totaling **39.26 minutes** in epoch loops. The nine bulk scoring passes took **7.52 minutes**. Seed 17 of `reference20` ran epochs 1–6 on an H200 and continued at epoch 7 on an L40S. All remaining epochs and all latency measurements used the L40S. The saved batch timer reports **46.54 minutes for the resumed attempt** with four CPU cores and a sampled GPU memory peak of 2.46 GiB. A continuous wall time for both sessions is unavailable. [Mixed-GPU history](result/E4/redesign/final/reference20/seed_17/training_history.csv) · [Resumed batch timing](result/E4/redesign/final/batches/run-mf_q0c4y/training_timing.json)
+
 ## Detailed evidence tables
 
 ### Per-seed scores
@@ -690,6 +757,8 @@ Both training scopes export the same E7 architecture, below the 128,000-byte and
 | Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
 
 ### Verification and source files
+
+- For the E4 redesign, matched 270 archived files against their extracted contents across 15 recipe ZIPs from the redesign and full and partial E2/E4. Recomputed scores from the per-clip predictions and paired comparisons across 29,680 clips and 146 recording locations. Checked every redesign epoch, the zero-gate initialization, all nine FP16 exports, the 3/5/5 kernel shapes and all 81 final gate values against the histories and profiles. [Redesign archive](result/E4/redesign/final/lower-lr/E4_redesign_final_lower-lr_analysis.zip) · [FP16 example](result/E4/redesign/final/lower-lr/seed_17/model_fp16.pt)
 
 - For E7 partFT, verified all 117 files inside the six full and partial recipe ZIPs against the extracted files. Checked all 18 training histories and FP16 layouts, including parameter counts, mixer values and hierarchy gates. All nine partFT exports shared the same 96 inherited tensors, including BatchNorm buffers. These matched the corresponding frozen E2 partFT tensors using its long-window stem slice. Recomputed E7 scores and paired intervals from 29,680 clips at 146 locations, including the direct-mean control, E0 and the E2/E8 partFT comparisons. [E7 partFT archive](result/E7/partFT/final/lower-lr/E7_partFT_final_lower-lr_analysis.zip) · [Full E7 archive](result/E7/lower-lr/E7_final_lower-lr_analysis.zip) · [Frozen E2 tensors](result/E2/partFT/lower-lr/seed_17/model_fp16.pt)
 

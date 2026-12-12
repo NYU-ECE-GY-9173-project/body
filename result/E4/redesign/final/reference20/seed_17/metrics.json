@@ -1,0 +1,214 @@
+{
+  "overall": {
+    "clips": 29680,
+    "macro_accuracy": 0.5892878105378105,
+    "log_loss": 1.1505473112325126,
+    "accuracy_by_scene": {
+      "airport": 0.4885135135135135,
+      "bus": 0.7188552188552189,
+      "metro": 0.5585858585858586,
+      "metro_station": 0.48215488215488217,
+      "park": 0.8252525252525252,
+      "public_square": 0.4414141414141414,
+      "shopping_mall": 0.5363636363636364,
+      "street_pedestrian": 0.3602693602693603,
+      "street_traffic": 0.7851851851851852,
+      "tram": 0.6962837837837837
+    }
+  },
+  "known_devices": {
+    "clips": 19780,
+    "macro_accuracy": 0.6079503153361021,
+    "log_loss": 1.0952970831454318,
+    "accuracy_by_scene": {
+      "airport": 0.5350253807106599,
+      "bus": 0.7823232323232323,
+      "metro": 0.5676767676767677,
+      "metro_station": 0.4954545454545455,
+      "park": 0.8303030303030303,
+      "public_square": 0.4712121212121212,
+      "shopping_mall": 0.5545454545454546,
+      "street_pedestrian": 0.3297979797979798,
+      "street_traffic": 0.8065656565656566,
+      "tram": 0.7065989847715736
+    }
+  },
+  "unseen_devices": {
+    "clips": 9900,
+    "macro_accuracy": 0.5520202020202021,
+    "log_loss": 1.2609361507842762,
+    "accuracy_by_scene": {
+      "airport": 0.39595959595959596,
+      "bus": 0.591919191919192,
+      "metro": 0.5404040404040404,
+      "metro_station": 0.45555555555555555,
+      "park": 0.8151515151515152,
+      "public_square": 0.38181818181818183,
+      "shopping_mall": 0.5,
+      "street_pedestrian": 0.4212121212121212,
+      "street_traffic": 0.7424242424242424,
+      "tram": 0.6757575757575758
+    }
+  },
+  "by_device": {
+    "a": {
+      "clips": 3300,
+      "macro_accuracy": 0.6845454545454546,
+      "log_loss": 0.8710611771403194,
+      "accuracy_by_scene": {
+        "airport": 0.5545454545454546,
+        "bus": 0.8939393939393939,
+        "metro": 0.6484848484848484,
+        "metro_station": 0.6151515151515151,
+        "park": 0.9363636363636364,
+        "public_square": 0.603030303030303,
+        "shopping_mall": 0.6,
+        "street_pedestrian": 0.38181818181818183,
+        "street_traffic": 0.8303030303030303,
+        "tram": 0.7818181818181819
+      }
+    },
+    "b": {
+      "clips": 3290,
+      "macro_accuracy": 0.5987973484848484,
+      "log_loss": 1.1763678982612493,
+      "accuracy_by_scene": {
+        "airport": 0.603125,
+        "bus": 0.6787878787878788,
+        "metro": 0.5363636363636364,
+        "metro_station": 0.43636363636363634,
+        "park": 0.990909090909091,
+        "public_square": 0.41818181818181815,
+        "shopping_mall": 0.5393939393939394,
+        "street_pedestrian": 0.3,
+        "street_traffic": 0.7878787878787878,
+        "tram": 0.696969696969697
+      }
+    },
+    "c": {
+      "clips": 3290,
+      "macro_accuracy": 0.6248579545454546,
+      "log_loss": 1.0500489798772756,
+      "accuracy_by_scene": {
+        "airport": 0.5,
+        "bus": 0.8303030303030303,
+        "metro": 0.5363636363636364,
+        "metro_station": 0.4727272727272727,
+        "park": 0.9,
+        "public_square": 0.5606060606060606,
+        "shopping_mall": 0.5545454545454546,
+        "street_pedestrian": 0.34545454545454546,
+        "street_traffic": 0.8454545454545455,
+        "tram": 0.703125
+      }
+    },
+    "s1": {
+      "clips": 3300,
+      "macro_accuracy": 0.5718181818181818,
+      "log_loss": 1.1591887619983192,
+      "accuracy_by_scene": {
+        "airport": 0.4636363636363636,
+        "bus": 0.7575757575757576,
+        "metro": 0.5212121212121212,
+        "metro_station": 0.43333333333333335,
+        "park": 0.6333333333333333,
+        "public_square": 0.47878787878787876,
+        "shopping_mall": 0.5333333333333333,
+        "street_pedestrian": 0.31212121212121213,
+        "street_traffic": 0.8242424242424242,
+        "tram": 0.7606060606060606
+      }
+    },
+    "s2": {
+      "clips": 3300,
+      "macro_accuracy": 0.5572727272727273,
+      "log_loss": 1.2375431776493349,
+      "accuracy_by_scene": {
+        "airport": 0.5181818181818182,
+        "bus": 0.7272727272727273,
+        "metro": 0.6090909090909091,
+        "metro_station": 0.45454545454545453,
+        "park": 0.7272727272727273,
+        "public_square": 0.3696969696969697,
+        "shopping_mall": 0.5666666666666667,
+        "street_pedestrian": 0.26666666666666666,
+        "street_traffic": 0.7878787878787878,
+        "tram": 0.5454545454545454
+      }
+    },
+    "s3": {
+      "clips": 3300,
+      "macro_accuracy": 0.6106060606060606,
+      "log_loss": 1.0776810576183578,
+      "accuracy_by_scene": {
+        "airport": 0.5727272727272728,
+        "bus": 0.806060606060606,
+        "metro": 0.5545454545454546,
+        "metro_station": 0.5606060606060606,
+        "park": 0.793939393939394,
+        "public_square": 0.396969696969697,
+        "shopping_mall": 0.5333333333333333,
+        "street_pedestrian": 0.37272727272727274,
+        "street_traffic": 0.7636363636363637,
+        "tram": 0.7515151515151515
+      }
+    },
+    "s4": {
+      "clips": 3300,
+      "macro_accuracy": 0.566969696969697,
+      "log_loss": 1.2562208028852293,
+      "accuracy_by_scene": {
+        "airport": 0.33636363636363636,
+        "bus": 0.6575757575757576,
+        "metro": 0.5515151515151515,
+        "metro_station": 0.34545454545454546,
+        "park": 0.9090909090909091,
+        "public_square": 0.44242424242424244,
+        "shopping_mall": 0.5060606060606061,
+        "street_pedestrian": 0.4484848484848485,
+        "street_traffic": 0.8,
+        "tram": 0.6727272727272727
+      }
+    },
+    "s5": {
+      "clips": 3300,
+      "macro_accuracy": 0.573939393939394,
+      "log_loss": 1.1716449720265918,
+      "accuracy_by_scene": {
+        "airport": 0.5272727272727272,
+        "bus": 0.6303030303030303,
+        "metro": 0.5666666666666667,
+        "metro_station": 0.5242424242424243,
+        "park": 0.7696969696969697,
+        "public_square": 0.3787878787878788,
+        "shopping_mall": 0.5363636363636364,
+        "street_pedestrian": 0.3151515151515151,
+        "street_traffic": 0.8363636363636363,
+        "tram": 0.6545454545454545
+      }
+    },
+    "s6": {
+      "clips": 3300,
+      "macro_accuracy": 0.5151515151515151,
+      "log_loss": 1.3549426774410074,
+      "accuracy_by_scene": {
+        "airport": 0.3242424242424242,
+        "bus": 0.48787878787878786,
+        "metro": 0.503030303030303,
+        "metro_station": 0.49696969696969695,
+        "park": 0.7666666666666667,
+        "public_square": 0.3242424242424242,
+        "shopping_mall": 0.4575757575757576,
+        "street_pedestrian": 0.5,
+        "street_traffic": 0.5909090909090909,
+        "tram": 0.7
+      }
+    }
+  },
+  "evaluation": {
+    "clips": 29680,
+    "wall_seconds": 50.460439254005905,
+    "clips_per_second": 588.1835441542216,
+    "batch_size": 128
+  }
+}
