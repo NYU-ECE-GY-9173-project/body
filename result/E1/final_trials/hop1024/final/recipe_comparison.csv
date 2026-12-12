@@ -1,0 +1,2 @@
+experiment,mode,recipe,evaluation_split,seeds,epochs,batch_size,peak_lr,end_lr,weight_decay,frequency_mask_max,freq_mixstyle_probability,freq_mixstyle_alpha,macro_accuracy_mean,macro_accuracy_sample_std,log_loss_mean,log_loss_sample_std,unseen_device_accuracy_mean,mean_epoch_loop_seconds_per_seed,analysis_archive
+E1,final,lower-lr,development-test,"17,29,43",20,128,0.0001,1e-05,0.0001,48,0.4,0.3,0.5946805896805897,0.002521264204538775,1.1311928737001178,0.00754944182889653,0.5567340067340067,210.9942566666529,final_trials/hop1024/final/lower-lr/E1_final_lower-lr_analysis.zip

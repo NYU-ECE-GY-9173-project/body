@@ -1,0 +1,21 @@
+{
+  "device": "NVIDIA GeForce RTX 5080",
+  "batch_size": 1,
+  "warmup_clips": 30,
+  "measured_clips": 200,
+  "waveform_to_logits_including_transfer": {
+    "median_ms": 1.997049999772571,
+    "p95_ms": 2.2751150048861746
+  },
+  "frontend_compute": {
+    "median_ms": 0.4156479984521866,
+    "p95_ms": 0.5045551896095275
+  },
+  "network_forward": {
+    "median_ms": 1.5068479776382446,
+    "p95_ms": 1.734425604343414
+  },
+  "peak_allocated_cuda_bytes": 36707840,
+  "single_vs_batch_max_logit_difference": 0.0078125,
+  "single_vs_batch_same_predictions": true
+}
