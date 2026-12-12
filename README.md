@@ -18,14 +18,14 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 | [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) | Combine the three-window stem with the ConvT hierarchy and compare training scopes |
 | [E5](E5_hierarchy_mean_only_recipe.ipynb) | Use E4 with a mean-only head |
 | [E6](E6_hierarchy_gru32_recipe.ipynb) | Use E4 with a 32-unit GRU |
-| [E7](E7_frequency_hierarchy_recipe.ipynb) | Replace E1’s recurrent branch with a frequency hierarchy |
+| [E7 partFT](E7_frequency_hierarchy_partFT.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) | Compare training the frequency hierarchy alone with full tuning and a direct-mean bypass |
 | [E8 partFT](E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) | Use E2 with the mean-only head and compare stem-only with full-network fine-tuning |
 
 The standard single-run recipe uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed, set `SEEDS = (17,)` in the notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
 
-E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the mode. The active recipe notebooks show live progress for each recipe in `final_paral`. E4 redesign, E6 and E7 default to sequential `final` mode and fine-tune all model parameters. [Recipe settings and result paths](plan.md)
+E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the mode. The active recipe notebooks show live progress for each recipe in `final_paral`. The E4 redesign, E6 and original E7 recipe notebooks default to sequential `final` mode and fine-tune all model parameters. [Recipe settings and result paths](plan.md)
 
-The E2–E4 and E8 partFT notebooks default to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43.
+The E2–E4, E7 and E8 partFT notebooks default to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43.
 
 E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. Use the chosen initial gate weight in E3–E7. The original hierarchy uses a full-resolution weight of 0.97. E4 redesign keeps the main path at 1 and initializes the three residual gates to zero.
 
@@ -37,6 +37,7 @@ E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the
 | Extracted official split WAVs | `/scratch/hw3961/DCASE2025_TASK1/TAU-urban-acoustic-scenes-2022-mobile-development/audio/` |
 | Temporary features, packages, and resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/` |
 | E4 redesign default results | `/home/hw3961/DCASE2025_TASK1/result/E4/redesign/final/` |
+| E7 partFT default results | `/home/hw3961/DCASE2025_TASK1/result/E7/partFT/final/` |
 | E0 results | `/home/hw3961/DCASE2025_TASK1/result/E0/` |
 | E1–E8 result roots | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/`, with mode folders inside the experiment or training variant |
 
@@ -45,6 +46,8 @@ The first data setup can download about 27.5 GB of [TAU archives](https://zenodo
 ## Results to share for analysis
 
 Share the analysis ZIPs for completed experiments. They include predictions, scores, complexity, timing, and settings. The recipe batches also save `recipe_comparison.csv` and `training_timing.json` in the batch folder. FP16 exports are saved in each run's `seed_<N>/` directories.
+
+E7 partFT trains the 1,040 new hierarchy parameters. The default `recipe_comparison.csv` reports differences from the saved full E7 means and from the direct frequency mean on the same clips. The notebook includes the full E7 reference scores. Each analysis ZIP includes the bypass predictions in `direct_mean.csv`.
 
 New recipe batches save under `final/`, `final_paral/`, or `pilots/`. Single runs save under `single/`. These folders sit inside `result/<experiment>/` for full-model runs and inside `result/<experiment>/<variant>/` when `RESULT_VARIANT` is set. For example, E5 final uses `result/E5/final/` and E3 partFT final uses `result/E3/partFT/final/`.
 

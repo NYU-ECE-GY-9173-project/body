@@ -1,6 +1,6 @@
 # DCASE 2025 Task 1 result analysis
 
-The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. All E4 scores here refer to the original hierarchy. The residual redesign has yet to be trained. [Experiment plan](plan.md)
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. All E4 scores here refer to the original hierarchy. The residual redesign has yet to be trained. [Experiment plan](plan.md)
 
 ## Evaluation setup
 
@@ -108,7 +108,7 @@ The E0–E8 results cover the released NTU checkpoint and the matched architectu
 
 - **E7 accuracy.** Macro accuracy is 59.20% versus 59.35% for E1. The mean change of −0.15 pp falls within the planned 0.30 pp tolerance. The paired interval reaches zero and the tolerance boundary. Seen devices are within 0.02 pp, while unseen devices decline by **0.42 pp** (95% CI [−0.64, −0.20] pp). S4, S5 and S6 all decline. Log loss rises by 0.0014. [E1 results](result/E1/summary.json) · [E7 results](result/E7/summary.json)
 - **E7 complexity and latency.** The 1,040-parameter frequency branch replaces a 15,744-parameter GRU. E7 has **43,467 parameters, 86,934 FP16 bytes and 10,478,156 model MACs** per clip, with 41,066 bytes of storage headroom. Its batch-one waveform-to-logits median is **1.819 ms versus 1.703 ms** for E1, and network-only latency is 1.516 versus 1.424 ms. All three E7 medians are higher than their seed-matched E1 medians. Small pooling, resize and convolution operations are candidates for profiling the latency difference. [E1 timing](result/E1/seed_17/timing.json) · [E7 timing](result/E7/seed_17/timing.json) · [E7 complexity](result/E7/seed_17/complexity.json)
-- **E7 branch use.** The FP16 exports set the direct-path mixer to 1.0000, 1.0010 and 1.0010 for seeds 17, 29 and 43. The resulting frequency-branch coefficients are 0 and about −0.001 for the other two seeds, and 97.1–97.2% of the hierarchy's gate weight goes to the full-resolution lane. These weights make a branch-bypass test the first priority for determining how much the hierarchy contributes. [Seed 17 export](result/E7/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/seed_43/model_fp16.pt)
+- **E7 branch use.** The FP16 exports set the direct-path mixer to 1.0000, 1.0010 and 1.0010 for seeds 17, 29 and 43. The resulting frequency-branch coefficients are 0 and about −0.001 for the other two seeds, and 97.1–97.2% of the hierarchy's gate weight goes to the full-resolution lane. The [E7 partFT bypass test](#e7-partial-fine-tuning-results) measures the effect of the branch with NTU’s original mixer frozen. [Seed 17 export](result/E7/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/seed_43/model_fp16.pt)
 - **E8 versus E2.** The mean-only model reaches 59.51%, with a small +0.04 pp overall difference and an interval spanning zero. Unseen-device accuracy changes by −0.18 pp (95% CI [−0.59, +0.20] pp), and log loss rises by 0.0063. E8 has the smallest parameter storage overall and the fastest batch-one latency of the three-window models. It takes 1.775 ms versus 2.023 ms for E2. [E2 results](result/E2/summary.json) · [E8 results](result/E8/summary.json) · [E8 timing](result/E8/seed_17/timing.json)
 - **Effect of ConvT on the GRU ablation.** Removing the GRU and mixer changes macro accuracy by −0.35 pp with the four-lane ConvTs (E5−E4) and +0.04 pp with the original ConvTs (E8−E2). The difference of these changes is **−0.40 pp** (95% CI [−0.67, −0.10] pp). The penalty for using the mean alone is larger with the four-lane ConvTs under this recipe. [E4 results](result/E4/summary.json) · [E5 results](result/E5/summary.json) · [E8 results](result/E8/summary.json)
 
@@ -345,7 +345,7 @@ E7 uses **86,934 FP16 parameter bytes** and **10,478,156 model MACs per clip**, 
 
 *Table 22. The branch coefficient is `1 - param3` from the saved FP16 mixer. The full-resolution share is the softmax of the saved gate logits, computed in FP32.*
 
-`lower-lr` left the saved mixer at the same values as `reference20`. In seed 17, the frequency term was zero at inference in both exports and macro accuracy still improved by **0.44 pp**. The unconstrained mixer gives the other two seeds a small negative branch coefficient. The full-resolution gate share describes the branch’s internal weighting before the mixer scales its output. A paired bypass score would show how the small nonzero coefficients affect predictions. [E7 lower-LR seed 17 export](result/E7/lower-lr/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/lower-lr/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/lower-lr/seed_43/model_fp16.pt)
+`lower-lr` left the saved mixer at the same values as `reference20`. In seed 17, the frequency term was zero at inference in both exports and macro accuracy still improved by **0.44 pp**. The unconstrained mixer gives the other two seeds a small negative branch coefficient. The full-resolution gate share describes the branch’s internal weighting before the mixer scales its output. These full-model exports have no separate bypass scores. The [partFT comparison](#e7-partial-fine-tuning-results) uses a larger, frozen branch coefficient. [E7 lower-LR seed 17 export](result/E7/lower-lr/seed_17/model_fp16.pt) · [Seed 29 export](result/E7/lower-lr/seed_29/model_fp16.pt) · [Seed 43 export](result/E7/lower-lr/seed_43/model_fp16.pt)
 
 ### E7 training and scoring time
 
@@ -539,7 +539,7 @@ Freezing parameters leaves E4’s inference graph unchanged. Both exports meet t
 
 ## E8 partial fine-tuning results
 
-**E8 partFT is the strongest compact option tested.** With `lower-lr` it reached **59.84%** macro accuracy and **56.06%** on unseen devices. Against E2 partFT under the same recipe, it traded **0.11 pp** of overall accuracy and **0.29 pp** on unseen devices for **27.0% less parameter storage** and **12.7% lower batch-one H200 latency**. E2 partFT remains the accuracy choice. E8’s highest mean, **59.85%** with `cosine40`, is **0.51 pp** below the released checkpoint’s **60.36%**. [E0 scores](result/E0/metrics.json) · [E8 partFT recipes](result/E8/partFT/final/recipe_comparison.csv)
+**E8 partFT is the most accurate three-window model without a GRU.** With `lower-lr` it reached **59.84%** macro accuracy and **56.06%** on unseen devices. Against E2 partFT under the same recipe, it traded **0.11 pp** of overall accuracy and **0.29 pp** on unseen devices for **27.0% less parameter storage** and **12.7% lower batch-one H200 latency**. E2 partFT leads the trained variants in overall accuracy. E8’s highest mean, **59.85%** with `cosine40`, is **0.51 pp** below the released checkpoint’s **60.36%**. [E0 scores](result/E0/metrics.json) · [E8 partFT recipes](result/E8/partFT/final/recipe_comparison.csv)
 
 E8 trains only the **126 short- and medium-window stem weights** (0.30% of 42,552 parameters). The long-window slice, inherited CNN, classifier and BatchNorm statistics stay fixed. E2 partFT uses the same training scope with the GRU-64 and learned mixer retained. All E2 and E8 batches here used the same checkpoint, three-window features, splits, recipes, seeds 17, 29 and 43, serial `final` mode and three DataLoader workers. Both used BF16 mixed precision on H200. E2 ran its GRU in FP32. [E8 partFT settings](result/E8/partFT/final/lower-lr/run_info.json) · [E8 full settings](result/E8/lower-lr/run_info.json) · [E2 partFT settings](result/E2/partFT/lower-lr/run_info.json)
 
@@ -582,6 +582,67 @@ For E8 partFT, **use `lower-lr` for the next comparison**. Doubling the schedule
 *Table 37. Times cover all nine fits with four CPU cores, one H200 and a warm feature cache. Latency averages the three batch-one waveform-to-logits medians at `lower-lr`.* [E8 full timing](result/E8/training_timing.json) · [E8 partFT timing](result/E8/partFT/final/training_timing.json) · [E2 partFT timing](result/E2/partFT/training_timing.json)
 
 E8 partFT reduced epoch-loop time by **54.9%** and end-to-end time by **45.5%** versus full E8. Its nine bulk scoring passes took **6.47 minutes** and sampled whole-device memory peaked at **2.49 GiB**. Both E8 variants export the same network. Removing E2’s GRU and mixer saves **31,490 FP16 bytes** and **440,832 model MACs per clip (3.7%)**. At `lower-lr`, the frontends took 0.459 ms for E8 and 0.478 ms for E2, while network-only latency fell from 1.477 ms to 1.248 ms. [E8 partFT cost](result/E8/partFT/final/lower-lr/seed_17/complexity.json) · [E8 partFT latency](result/E8/partFT/final/lower-lr/seed_17/timing.json) · [E2 partFT latency](result/E2/partFT/lower-lr/seed_17/timing.json)
+
+## E7 partial fine-tuning results
+
+**Freezing the inherited weights helped E7, but the direct frequency mean alone scored highest.** Training only the frequency hierarchy improved overall accuracy over full E7 in all nine matched fits. The best recipe, `lower-lr`, reached **59.80% overall and 56.11% on unseen devices**. Passing the same frozen CNN features straight to the classifier after averaging over frequency reached **60.07% and 56.66%**. This makes a standalone single-window, mean-only model the next compact baseline to benchmark.
+
+### E7 partFT versus full fine-tuning
+
+PartFT trained **1,040 of 43,467 parameters (2.39%)** in the replacement for the GRU. These comprise 784 pointwise weights, 252 depthwise weights and four gate logits. The CNN, BatchNorm running statistics, mixer and classifier stayed fixed. Both E7 batches used the same NTU checkpoint, single 8,192-sample window, splits, recipes, seeds 17, 29 and 43, BF16 mixed precision, serial `final` mode and three DataLoader workers. The GPU differed between batches. [PartFT settings](result/E7/partFT/final/lower-lr/run_info.json) · [Full settings](result/E7/lower-lr/run_info.json)
+
+| Recipe | Full macro (%) | PartFT macro ± SD (%) | Δ macro (pp) [95% CI] | Full unseen (%) | PartFT unseen (%) | Δ unseen (pp) [95% CI] | Full → partFT log loss |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.202 | 59.794 ± 0.009 | +0.592 [+0.063, +1.105] | 55.38 | 56.03 | +0.650 [−0.196, +1.474] | 1.1430 → 1.1296 |
+| `lower-lr` | **59.653** | **59.802 ± 0.005** | +0.149 [−0.283, +0.586] | **56.25** | **56.11** | −0.141 [−0.798, +0.550] | 1.1254 → 1.1253 |
+| `cosine40` | 59.356 | 59.594 ± 0.031 | +0.239 [−0.297, +0.768] | 55.67 | 55.73 | +0.064 [−0.731, +0.850] | 1.1584 → 1.1353 |
+
+*Table 38. Differences are partFT minus full E7 from unrounded scores. Intervals use 10,000 paired recording-location resamples. SD measures variation across the three fitted seeds.* [PartFT recipes](result/E7/partFT/final/recipe_comparison.csv) · [Full recipes](result/E7/recipe_comparison.csv)
+
+Only `reference20` showed an overall gain whose interval excluded zero. At `lower-lr`, the **+0.295 pp** gain on seen devices outweighed a **−0.141 pp** change on unseen devices. For a trained E7, keep `lower-lr`. It essentially tied `reference20` in macro accuracy (+0.008 pp) with lower log loss. Switching from `lower-lr` to `cosine40` doubled the epochs and tripled the peak learning rate. Overall accuracy fell **0.208 pp** [−0.372, −0.031] and unseen accuracy fell **0.377 pp** [−0.645, −0.096]. These runs do not isolate the effect of extra epochs.
+
+### What does the frequency hierarchy contribute?
+
+The [E7 partFT notebook](E7_frequency_hierarchy_partFT.ipynb) scored two readouts from the same 28 × 16 CNN feature profile on each clip. Normal E7 mixes the direct frequency mean with the hierarchy output. The bypass sends the direct mean through the same SiLU and classifier. All nine `direct_mean.csv` files were byte-identical, so the bypass is **one frozen control** with **60.071% overall, 61.780% seen, 56.657% unseen and 1.12528 log loss**. It required no training. [Paired metrics](result/E7/partFT/final/lower-lr/seed_17/metrics.json) · [Bypass predictions](result/E7/partFT/final/lower-lr/seed_17/direct_mean.csv)
+
+| Recipe | Δ macro vs direct (pp) [95% CI] | Δ unseen vs direct (pp) [95% CI] | Label changes | Errors corrected | Correct labels lost | Full-resolution gate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | −0.277 [−0.620, +0.075] | −0.626 [−1.053, −0.172] | 1,454 | 450 | 532 | 97.30–97.34% |
+| `lower-lr` | −0.269 [−0.581, +0.047] | −0.545 [−0.975, −0.093] | 1,335 | 408 | 487 | 97.22–97.24% |
+| `cosine40` | −0.477 [−0.861, −0.075] | −0.923 [−1.418, −0.408] | 1,582 | 466 | 607 | 97.71–97.76% |
+
+*Table 39. Changes from the frozen direct mean to the mixed E7 prediction. Counts are rounded means per seed over 29,680 clips. Label changes include switches between two incorrect classes. The gate column gives the range across FP16 exports.*
+
+- **Unseen devices consistently lost accuracy.** All three unseen-device intervals fall below zero. At `lower-lr`, the hierarchy lost 0.47 pp on S4, 0.60 pp on S5 and 0.57 pp on S6. The overall interval includes zero for the two 20-epoch recipes. At `lower-lr`, log loss was nearly unchanged at 1.12534 versus 1.12528 for the direct mean.
+- **The hierarchy helped some scenes.** At `lower-lr`, public square gained 4.44 pp and metro gained 2.87 pp against the direct mean. Shopping mall lost 4.28 pp, park lost 3.35 pp and tram lost 2.75 pp. On average the hierarchy introduced about 80 more errors than it corrected per seed.
+- **The coarse lanes stayed close to initialization.** The frozen FP16 mixer gave the hierarchy a coefficient of 0.03857, compared with nearly zero after full tuning (Table 22). Inside the hierarchy, the full-resolution lane started at 97% and retained over 97% in every export. The paired test measures the combined effect of the hierarchy and mixer. It cannot assign the losses to any individual lane. [Initial weights](result/E7/partFT/final/lower-lr/init_checks.json) · [Exported weights](result/E7/partFT/final/lower-lr/seed_17/model_fp16.pt)
+
+### Single-window mean as a compact baseline
+
+| Model | Macro (%) | Unseen (%) | Δ macro vs direct mean (pp) [95% CI] | FP16 bytes | Model MACs/clip |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| E0 released NTU, GRU-64 | **60.36** | **57.01** | +0.290 [+0.065, +0.502] | 116,342 | 10,902,300 |
+| Frozen single-window direct mean | 60.07 | 56.66 | Reference | 84,852* | 10,461,468* |
+| E2 partFT, three windows and GRU-64 | 59.95 | 56.34 | −0.119 [−0.412, +0.192] | 116,594 | 11,966,748 |
+| E8 partFT, three windows and direct mean | 59.84 | 56.06 | −0.234 [−0.553, +0.098] | 85,104 | 11,525,916 |
+| E7 partFT, single window and hierarchy | 59.80 | 56.11 | −0.269 [−0.581, +0.047] | 86,934 | 10,478,156 |
+
+*Table 40. Trained variants use `lower-lr`. E0 and the frozen direct mean each have one prediction set. Asterisks mark estimated costs for a standalone export. All accuracy scores are measured on development-test.* [E0 cost](result/E0/complexity.json) · [E2 scores](result/E2/partFT/lower-lr/summary.json) · [E8 scores](result/E8/partFT/final/lower-lr/summary.json) · [E7 cost](result/E7/partFT/final/lower-lr/seed_17/complexity.json)
+
+Removing the hierarchy and mixer would leave **42,426 parameters**. Subtracting 1,041 parameters and 16,688 model MACs from E7 gives the estimated costs above. Compared with E0, this would save **27.1% of FP16 storage** and **4.0% of model MACs** at a measured loss of **0.29 pp** overall. The direct mean also outscored E8 partFT on unseen devices by **0.599 pp** [0.100, 1.092]. E8 adds two windows and tunes their stem weights, so that comparison covers both changes.
+
+**Next step.** Export the single-window direct mean with the inherited CNN and classifier unchanged. Verify that it reproduces the saved bypass predictions, then profile the standalone model and time it alongside E0 and E8 on one GPU. This would test the storage and latency trade-off without another training run. E0 remains the accuracy leader.
+
+### E7 partFT runtime
+
+| E7 batch | GPU | Epoch loops (min) | To FP16 exports (min) | Bulk scoring (min) | Total wall time (min) | Peak sampled GPU memory (GiB) | Batch-one latency (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full | H200 | 31.08 | 31.32 | 5.96 | 37.65 | 2.48 | 1.817 |
+| PartFT | L40S | 6.45 | 6.74 | 8.48 | 15.71 | 0.84 | 2.004 |
+
+*Table 41. Times cover nine serial fits with cached training features. Time to export includes the epoch loops. Memory is sampled across the GPU. Latency averages the three `lower-lr` waveform-to-logits medians for normal E7.* [PartFT timing](result/E7/partFT/final/training_timing.json) · [Full timing](result/E7/training_timing.json) · [Latency measurement](result/E7/partFT/final/lower-lr/seed_17/timing.json)
+
+Both training scopes export the same E7 architecture, below the 128,000-byte and 30-million-MAC limits. PartFT bulk scoring also evaluated the direct mean. The different GPUs, training scopes and scoring work prevent attributing the wall-time difference to either GPU or to freezing alone. The bypass has no standalone latency measurement.
 
 ## Detailed evidence tables
 
@@ -629,6 +690,8 @@ E8 partFT reduced epoch-loop time by **54.9%** and end-to-end time by **45.5%** 
 | Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
 
 ### Verification and source files
+
+- For E7 partFT, verified all 117 files inside the six full and partial recipe ZIPs against the extracted files. Checked all 18 training histories and FP16 layouts, including parameter counts, mixer values and hierarchy gates. All nine partFT exports shared the same 96 inherited tensors, including BatchNorm buffers. These matched the corresponding frozen E2 partFT tensors using its long-window stem slice. Recomputed E7 scores and paired intervals from 29,680 clips at 146 locations, including the direct-mean control, E0 and the E2/E8 partFT comparisons. [E7 partFT archive](result/E7/partFT/final/lower-lr/E7_partFT_final_lower-lr_analysis.zip) · [Full E7 archive](result/E7/lower-lr/E7_final_lower-lr_analysis.zip) · [Frozen E2 tensors](result/E2/partFT/lower-lr/seed_17/model_fp16.pt)
 
 - For E8 partFT, verified all 216 files in the 12 E2/E8 full and partial recipe ZIPs. Matched 36 prediction sets and E0 on 29,680 clips from 146 recording locations. Recomputed scores and paired intervals. Strictly reloaded all 36 FP16 exports. In each E8 partFT export both new slices were nonzero, all inherited tensors matched the FP16 checkpoint values, and the GRU and mixer were absent. [E8 partFT archive](result/E8/partFT/final/lower-lr/E8_partFT_final_lower-lr_analysis.zip) · [E8 full archive](result/E8/lower-lr/E8_final_lower-lr_analysis.zip)
 
