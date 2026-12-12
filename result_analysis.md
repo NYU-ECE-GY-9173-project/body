@@ -1,6 +1,6 @@
 # DCASE 2025 Task 1 result analysis
 
-The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2 and E3 partFT batches test updating only the modified weights. Recipe-level source links refer to the downloaded result tree. [Experiment plan](plan.md)
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. All E4 scores here refer to the original hierarchy. The residual redesign has yet to be trained. [Experiment plan](plan.md)
 
 ## Evaluation setup
 
@@ -481,6 +481,108 @@ The earlier serial full-model E3 used three DataLoader workers and reached **57.
 
 PartFT accumulated **31.04 minutes** in epoch loops and **19.10 minutes** in bulk scoring passes. It tunes **8.62%** of E3’s 61,111 parameters. Both scopes export the same inference architecture at **122,222 FP16 bytes** and **12,212,316 model MACs per clip**. Batch-one waveform-to-logits medians were close (**2.757 ms** for partFT and **2.766 ms** for full E3 at `cosine40`). [PartFT batch timing](result/E3/partFT/final/training_timing.json) · [Full-model batch timing](result/E3/final_paral/training_timing.json) · [PartFT inference cost](result/E3/partFT/final/cosine40/seed_17/complexity.json) · [Full-model inference cost](result/E3/final_paral/cosine40/seed_17/complexity.json)
 
+## E4 partial fine-tuning results
+
+**Full fine-tuning gave the best E4 result.** With `cosine40`, E4 reached **58.61%** macro accuracy with full tuning and **56.32%** with partFT. Among the partial variants, E2 led under every recipe. E4 scored slightly above E3 under two schedules, but the gains were small compared with the loss from replacing E2’s original ConvTs.
+
+E4 partFT trained **5,394 of 61,237 parameters (8.81%)**. These comprise 126 short- and medium-window stem weights and 5,268 parameters in the three ConvT replacements. BatchNorm statistics updated only in the replacement lanes. The long-window slice, inherited projections, GRU-64 and classifier stayed frozen. All four batches below used serial `final` on H200, seeds 17, 29 and 43, the same NTU checkpoint, splits, recipe settings and precision. E4 and E2 partFT used three DataLoader workers. Full E4 and E3 partFT used zero. [E4 partFT settings](result/E4/partFT/final/cosine40/run_info.json) · [Full E4 settings](result/E4/cosine40/run_info.json) · [E2 partFT settings](result/E2/partFT/cosine40/run_info.json) · [E3 partFT settings](result/E3/partFT/final/cosine40/run_info.json)
+
+### E4 partFT versus full fine-tuning
+
+| Recipe | Full macro (%) | PartFT macro ± SD (%) | PartFT − full macro [95% CI] (pp) | Unseen full → partFT (%) | PartFT − full unseen [95% CI] (pp) | Log loss full → partFT ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.13 | 55.09 ± 0.15 | −3.035 [−3.788, −2.250] | 54.28 → 51.89 | −2.391 [−3.522, −1.245] | 1.1673 → 1.2640 |
+| `lower-lr` | 57.16 | 53.25 ± 0.21 | −3.901 [−4.814, −3.001] | 53.75 → 50.35 | −3.407 [−4.751, −2.094] | 1.2034 → 1.3234 |
+| `cosine40` | **58.61** | **56.32 ± 0.40** | −2.285 [−3.001, −1.551] | 54.54 → **52.94** | −1.599 [−2.672, −0.530] | 1.1596 → 1.2190 |
+
+*Table 32. Scores are three-seed means. Differences use unrounded values. Paired 95% intervals resample recording locations within scenes and are conditional on the fitted seeds.* [Full E4 results](result/E4/recipe_comparison.csv) · [E4 partFT results](result/E4/partFT/final/recipe_comparison.csv)
+
+Full E4 won **all nine seed–recipe pairs** on macro accuracy. Its mean accuracy was higher on every device under every recipe. At `cosine40`, partFT lost the most on metro stations (−6.68 pp) and shopping malls (−6.53 pp), despite gains on pedestrian streets (+3.36 pp) and street traffic (+2.28 pp). Seen-device accuracy fell by **2.63 pp**, a larger drop than on unseen devices. The loss therefore extends beyond device transfer. [Full E4 summary](result/E4/cosine40/summary.json) · [E4 partFT summary](result/E4/partFT/final/cosine40/summary.json)
+
+**Check with the same worker count.** The original three-worker full E4 run used the `reference20` schedule and scored **58.15%**. Against this control, partFT lost **3.063 pp** overall (95% CI **[−3.783, −2.309]**) and **2.421 pp** on unseen devices. The close agreement with the zero-worker comparison supports the same conclusion at 20 epochs. The other two recipes lack a three-worker full E4 control. [Original E4 settings](result/E4/run_info.json) · [Original E4 scores](result/E4/summary.json) · [PartFT reference20 scores](result/E4/partFT/final/reference20/summary.json)
+
+### E4 versus E2 and E3 under partial fine-tuning
+
+| Recipe | E2 / E3 / E4 macro (%) | E4 − E2 macro [95% CI] (pp) | E4 − E3 macro [95% CI] (pp) | E4 − E2 unseen [95% CI] (pp) | E4 − E3 unseen [95% CI] (pp) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.85 / 55.14 / 55.09 | −4.760 [−5.780, −3.739] | −0.045 [−0.266, +0.178] | −4.276 [−5.875, −2.711] | +0.158 [−0.189, +0.512] |
+| `lower-lr` | 59.95 / 52.84 / 53.25 | −6.696 [−7.904, −5.525] | +0.416 [+0.170, +0.662] | −5.997 [−7.854, −4.206] | +0.781 [+0.457, +1.115] |
+| `cosine40` | 59.93 / 55.99 / 56.32 | −3.606 [−4.486, −2.705] | +0.328 [+0.138, +0.514] | −3.354 [−4.747, −1.934] | +0.434 [+0.117, +0.766] |
+
+*Table 33. Each difference compares partFT runs under the same recipe and seed. The intervals quantify test-location uncertainty. They do not account for differences in data loading.* [E2 partFT scores](result/E2/partFT/recipe_comparison.csv) · [E3 partFT scores](result/E3/partFT/final/recipe_comparison.csv) · [E4 partFT scores](result/E4/partFT/final/recipe_comparison.csv)
+
+- **Adding the hierarchy to E2.** Both models use the same three windows and three workers. E2 retains the original ConvTs and trains only 126 weights. E4 lost to E2 in all nine fits and on every device averaged by recipe. Even at `cosine40`, E4 trailed by **3.61 pp** overall and **3.35 pp** on unseen devices. The largest scene losses were public squares (−7.18 pp), metro (−6.99 pp) and trams (−6.40 pp).
+- **Adding the windows to E3.** Both models tune the ConvT replacements. E4 gained macro accuracy in all three seeds under both `lower-lr` and `cosine40`. At `cosine40`, S5 had the largest unseen-device gain (+1.10 pp). The `reference20` interval spans zero. Differences in worker count limit attribution of the small gains to the input change alone.
+
+The effect of freezing followed the ConvT design across these runs. At `cosine40`, switching from full tuning to partFT changed macro accuracy by **+0.33 pp for E2**, **−2.22 pp for E3** and **−2.29 pp for E4**. E2’s interval includes zero. Both hierarchy models lost accuracy even with the longer schedule. This pattern is descriptive because E3’s full batch ran in parallel and E4’s worker count changed. [E2 comparison](#e2-partial-fine-tuning-results) · [E3 comparison](#e3-partial-fine-tuning-results)
+
+### Schedule choice and learned weights
+
+Within E4 partFT, `cosine40` improved on `reference20` by **1.230 pp** overall (95% CI **[+0.792, +1.662]**) and **1.047 pp** on unseen devices. All three seeds improved. Reducing the learning rate at 20 epochs lost **1.836 pp** overall (95% CI **[−2.574, −1.147]**). The longer schedule increased the number of updates and stretched cosine decay. Even this best partial run fell **1.81 pp** short of full E4 at `reference20`. [PartFT lower-lr summary](result/E4/partFT/final/lower-lr/summary.json) · [PartFT cosine40 summary](result/E4/partFT/final/cosine40/summary.json)
+
+Both new stem slices learned nonzero weights in every E4 partFT export. Under `cosine40`, the full-resolution lane retained **89.3–94.7%** of the gate weight across blocks and seeds, close to E3 partFT’s **89.0–94.6%**. Both started at 97%. The results favor keeping the original ConvTs for stem-only adaptation. When using the hierarchy, full tuning lets the surrounding layers and their BatchNorm statistics adapt together. These runs cannot separate those two effects. [E4 training implementation](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E3 partFT results](#e3-partial-fine-tuning-results)
+
+### E4 training time and inference cost
+
+| Variant | Loader workers | Epoch loops (min) | To FP16 exports (min) | Training and scoring (min) | FP16 bytes | Model MACs/clip | H200 latency (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E4 full | 0 | 94.09 | 94.47 | Separate retry | 122,474 | 13,276,764 | 2.960 |
+| E4 partFT | 3 | 35.91 | 36.38 | 44.45 | 122,474 | 13,276,764 | 2.928 |
+| E2 partFT | 3 | 14.63 | 14.85 | 21.28 | 116,594 | 11,966,748 | 2.021 |
+| E3 partFT | 0 | 31.04 | 31.27 | 50.79 | 122,222 | 12,212,316 | 2.757 |
+
+*Table 34. Training times cover all nine fits per batch with cached features. Latency averages the three batch-one waveform-to-logits medians for `cosine40`. Full E4 resumed scoring separately, so a continuous end-to-end time is unavailable.* [Full E4 timing](result/E4/training_timing.json) · [E4 partFT timing](result/E4/partFT/final/training_timing.json) · [E2 partFT timing](result/E2/partFT/training_timing.json) · [E3 partFT timing](result/E3/partFT/final/training_timing.json)
+
+E4 partFT took **61.8% less epoch-loop time** than the full recipe batch. This difference includes the change in worker count. With three workers for both runs at `reference20`, the reduction was **14.1%** (3.57 to 3.06 minutes per seed). E4 partFT spent **7.62 minutes** in bulk scoring, and sampled whole-GPU memory peaked at **3.50 GiB**. [Original E4 epoch times](result/E4/summary.json) · [E4 partFT epoch times](result/E4/partFT/final/reference20/summary.json)
+
+Freezing parameters leaves E4’s inference graph unchanged. Both exports meet the 128,000-byte and 30-million-model-MAC limits. Compared with E2 partFT, E4 partFT costs **5,880 extra FP16 bytes** and **1,310,016 extra MACs per clip** while scoring lower. Compared with E3 partFT, the extra two stem slices cost **252 bytes** and **1,064,448 MACs per clip**. [E4 partFT complexity](result/E4/partFT/final/cosine40/seed_17/complexity.json) · [Full E4 complexity](result/E4/cosine40/seed_17/complexity.json) · [E4 partFT latency](result/E4/partFT/final/cosine40/seed_17/timing.json)
+
+## E8 partial fine-tuning results
+
+**E8 partFT is the strongest compact option tested.** With `lower-lr` it reached **59.84%** macro accuracy and **56.06%** on unseen devices. Against E2 partFT under the same recipe, it traded **0.11 pp** of overall accuracy and **0.29 pp** on unseen devices for **27.0% less parameter storage** and **12.7% lower batch-one H200 latency**. E2 partFT remains the accuracy choice. E8’s highest mean, **59.85%** with `cosine40`, is **0.51 pp** below the released checkpoint’s **60.36%**. [E0 scores](result/E0/metrics.json) · [E8 partFT recipes](result/E8/partFT/final/recipe_comparison.csv)
+
+E8 trains only the **126 short- and medium-window stem weights** (0.30% of 42,552 parameters). The long-window slice, inherited CNN, classifier and BatchNorm statistics stay fixed. E2 partFT uses the same training scope with the GRU-64 and learned mixer retained. All E2 and E8 batches here used the same checkpoint, three-window features, splits, recipes, seeds 17, 29 and 43, serial `final` mode and three DataLoader workers. Both used BF16 mixed precision on H200. E2 ran its GRU in FP32. [E8 partFT settings](result/E8/partFT/final/lower-lr/run_info.json) · [E8 full settings](result/E8/lower-lr/run_info.json) · [E2 partFT settings](result/E2/partFT/lower-lr/run_info.json)
+
+### E8 partFT versus full fine-tuning
+
+| Recipe | Macro full → partFT (%) | PartFT − full macro [95% CI] (pp) | Unseen full → partFT (%) | PartFT − full unseen [95% CI] (pp) | Log loss full → partFT ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.51 → 59.79 | +0.285 [−0.199, +0.780] | 55.58 → 55.97 | +0.387 [−0.389, +1.183] | 1.1459 → 1.1410 |
+| `lower-lr` | **59.72** → 59.84 | +0.120 [−0.331, +0.588] | **55.99** → 56.06 | +0.067 [−0.601, +0.761] | 1.1330 → **1.1376** |
+| `cosine40` | 59.41 → **59.85** | +0.438 [−0.092, +0.963] | 55.38 → **56.08** | +0.697 [−0.115, +1.502] | 1.1511 → 1.1426 |
+
+*Table 35. Differences use unrounded three-seed means. Paired 95% intervals resample locations within each scene, conditional on the fitted seeds.* [Full E8 recipes](result/E8/recipe_comparison.csv) · [E8 partFT recipes](result/E8/partFT/final/recipe_comparison.csv)
+
+E8 partFT improved macro accuracy in **eight of nine fits**. Only seed 43 at `lower-lr` declined (−0.134 pp). Each recipe’s mean increased overall and on unseen devices, although all six accuracy intervals include zero. The largest gain came at `cosine40`, where S4 and S6 improved by **0.95 pp** and **1.05 pp**. PartFT seed SDs were **0.002, 0.009 and 0.037 pp** in table order, compared with **0.255, 0.216 and 0.191 pp** for full tuning. Stable results across three seeds still leave uncertainty about performance at new locations. [PartFT reference20](result/E8/partFT/final/reference20/summary.json) · [PartFT lower-lr](result/E8/partFT/final/lower-lr/summary.json) · [PartFT cosine40](result/E8/partFT/final/cosine40/summary.json)
+
+### Removing the GRU and mixer under stem-only tuning
+
+| Recipe | Macro E2 → E8 (%) | E8 − E2 macro [95% CI] (pp) | Unseen E2 → E8 (%) | E8 − E2 unseen [95% CI] (pp) | E8 − E2 log loss [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.85 → 59.79 | −0.057 [−0.216, +0.094] | 56.16 → 55.97 | −0.195 [−0.436, +0.027] | +0.0104 [+0.0067, +0.0144] |
+| `lower-lr` | 59.95 → 59.84 | −0.114 [−0.284, +0.054] | 56.34 → 56.06 | −0.286 [−0.536, −0.034] | +0.0105 [+0.0068, +0.0143] |
+| `cosine40` | 59.93 → 59.85 | −0.079 [−0.224, +0.067] | 56.29 → 56.08 | −0.212 [−0.442, +0.001] | +0.0102 [+0.0066, +0.0140] |
+
+*Table 36. Both models update only the two new stem slices. E8 uses the direct frequency mean. E2 retains both paths and the learned mixer.* [E2 partFT recipes](result/E2/partFT/recipe_comparison.csv) · [E8 partFT recipes](result/E8/partFT/final/recipe_comparison.csv)
+
+All three overall intervals stay within the planned **±0.30 pp** tolerance. The trade-off is clearer on unseen devices. At `lower-lr`, E8 lost **0.36, 0.18 and 0.31 pp** on S4, S5 and S6 respectively, while the seen-device mean changed by just **−0.03 pp**. Log loss increased under every recipe, with all three intervals above zero. Keep E2 when unseen-device performance or probability quality takes priority.
+
+The difference between the partial and full GRU-removal effects, `(E8 partFT − E2 partFT) − (E8 full − E2 full)`, was **−0.10, −0.12 and +0.10 pp** in recipe order. All three paired intervals span zero. The data give little evidence that stem-only training changes the overall accuracy cost of removing the GRU and mixer. [Full E8 versus E2](#e8-versus-e2-under-matched-recipes)
+
+### E8 recipe choice and efficiency
+
+For E8 partFT, **use `lower-lr` for the next comparison**. Doubling the schedule to `cosine40` while raising the peak learning rate changed macro accuracy by only **+0.011 pp** (95% CI **[−0.144, +0.160]**) and unseen accuracy by **+0.020 pp**. Log loss rose by **0.0049** (95% CI **[+0.0010, +0.0089]**). Epoch time per fit increased from **1.18 to 2.37 minutes**. [Lower-lr summary](result/E8/partFT/final/lower-lr/summary.json) · [Cosine40 summary](result/E8/partFT/final/cosine40/summary.json)
+
+| Variant | Epoch loops (min) | To FP16 exports (min) | Training and scoring (min) | FP16 bytes | Model MACs/clip | H200 latency (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E8 full | 31.45 | 31.70 | 39.04 | 85,104 | 11,525,916 | 1.770 |
+| E8 partFT | 14.19 | 14.41 | 21.27 | 85,104 | 11,525,916 | 1.751 |
+| E2 partFT | 14.63 | 14.85 | 21.28 | 116,594 | 11,966,748 | 2.005 |
+
+*Table 37. Times cover all nine fits with four CPU cores, one H200 and a warm feature cache. Latency averages the three batch-one waveform-to-logits medians at `lower-lr`.* [E8 full timing](result/E8/training_timing.json) · [E8 partFT timing](result/E8/partFT/final/training_timing.json) · [E2 partFT timing](result/E2/partFT/training_timing.json)
+
+E8 partFT reduced epoch-loop time by **54.9%** and end-to-end time by **45.5%** versus full E8. Its nine bulk scoring passes took **6.47 minutes** and sampled whole-device memory peaked at **2.49 GiB**. Both E8 variants export the same network. Removing E2’s GRU and mixer saves **31,490 FP16 bytes** and **440,832 model MACs per clip (3.7%)**. At `lower-lr`, the frontends took 0.459 ms for E8 and 0.478 ms for E2, while network-only latency fell from 1.477 ms to 1.248 ms. [E8 partFT cost](result/E8/partFT/final/lower-lr/seed_17/complexity.json) · [E8 partFT latency](result/E8/partFT/final/lower-lr/seed_17/timing.json) · [E2 partFT latency](result/E2/partFT/lower-lr/seed_17/timing.json)
+
 ## Detailed evidence tables
 
 ### Per-seed scores
@@ -527,6 +629,10 @@ PartFT accumulated **31.04 minutes** in epoch loops and **19.10 minutes** in bul
 | Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
 
 ### Verification and source files
+
+- For E8 partFT, verified all 216 files in the 12 E2/E8 full and partial recipe ZIPs. Matched 36 prediction sets and E0 on 29,680 clips from 146 recording locations. Recomputed scores and paired intervals. Strictly reloaded all 36 FP16 exports. In each E8 partFT export both new slices were nonzero, all inherited tensors matched the FP16 checkpoint values, and the GRU and mixer were absent. [E8 partFT archive](result/E8/partFT/final/lower-lr/E8_partFT_final_lower-lr_analysis.zip) · [E8 full archive](result/E8/lower-lr/E8_final_lower-lr_analysis.zip)
+
+- For the E4 partFT comparison, verified all 216 archived files against the extracted contents of 12 recipe ZIPs from full E4 and partial E2, E3 and E4. Aligned 36 recipe prediction sets plus three original full E4 sets on the same 29,680 clips and 146 locations. Recomputed scores and paired intervals, checked the FP16 parameter counts and layouts, and verified that inherited tensors and the long-window slice were identical across all nine E4 partFT exports. [E4 partFT archive](result/E4/partFT/final/cosine40/E4_partFT_final_cosine40_analysis.zip) · [E4 full-model archive](result/E4/cosine40/E4_final_cosine40_analysis.zip)
 
 - For E3 partFT, verified all 108 files across the six full-model and partFT recipe ZIPs. Aligned the 18 recipe prediction sets and three original serial E3 prediction sets by clip, label, device, and recording location. Recomputed the scores and paired intervals over 29,680 clips. Verified the 5,268 replacement parameters, frozen inherited tensors, and common inference layout across the FP16 exports. [E3 full-model results](result/E3/final_paral/recipe_comparison.csv) · [E3 partFT results](result/E3/partFT/final/recipe_comparison.csv)
 

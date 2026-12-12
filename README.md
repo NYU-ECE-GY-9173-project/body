@@ -14,7 +14,8 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 | [E1](E1_finetune_NTU_recipe.ipynb) | Fine-tune the original NTU architecture |
 | [E2 partFT](E2_three_window_input_partFT.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) | Stack three log-mel windows and compare stem-only with full-network fine-tuning |
 | [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) | Compare tuning the replacement ConvT lanes and gates with full-network fine-tuning |
-| [E4 partFT](E4_three_windows_and_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) | Combine the three-window stem with the ConvT hierarchy and compare training scopes |
+| [E4 redesign](E4_three_windows_and_hierarchy_redesign.ipynb) | Fine-tune the three-window model with intact NTU kernels and zero-initialized residual gates |
+| [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) | Combine the three-window stem with the ConvT hierarchy and compare training scopes |
 | [E5](E5_hierarchy_mean_only_recipe.ipynb) | Use E4 with a mean-only head |
 | [E6](E6_hierarchy_gru32_recipe.ipynb) | Use E4 with a 32-unit GRU |
 | [E7](E7_frequency_hierarchy_recipe.ipynb) | Replace E1’s recurrent branch with a frequency hierarchy |
@@ -22,11 +23,11 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 
 The standard single-run recipe uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed, set `SEEDS = (17,)` in the notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
 
-E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the mode. The active recipe notebooks show live progress for each recipe in `final_paral`. E6 and E7 default to sequential `final` mode and fine-tune all model parameters. [Recipe settings and result paths](plan.md)
+E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 to select the mode. The active recipe notebooks show live progress for each recipe in `final_paral`. E4 redesign, E6 and E7 default to sequential `final` mode and fine-tune all model parameters. [Recipe settings and result paths](plan.md)
 
 The E2–E4 and E8 partFT notebooks default to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43.
 
-E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. Use the chosen initial gate weight in E3–E7. The default final runs use Hann-energy scaling and an initial full-resolution lane weight of 0.97.
+E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. Use the chosen initial gate weight in E3–E7. The original hierarchy uses a full-resolution weight of 0.97. E4 redesign keeps the main path at 1 and initializes the three residual gates to zero.
 
 | Files | Path |
 |---|---|
@@ -35,6 +36,7 @@ E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the
 | Split lists, metadata, and NTU checkpoint | `/home/hw3961/DCASE2025_TASK1/data/dcase2025_assets/` |
 | Extracted official split WAVs | `/scratch/hw3961/DCASE2025_TASK1/TAU-urban-acoustic-scenes-2022-mobile-development/audio/` |
 | Temporary features, packages, and resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/` |
+| E4 redesign default results | `/home/hw3961/DCASE2025_TASK1/result/E4/redesign/final/` |
 | E0 results | `/home/hw3961/DCASE2025_TASK1/result/E0/` |
 | E1–E8 result roots | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/`, with mode folders inside the experiment or training variant |
 
@@ -46,4 +48,4 @@ Share the analysis ZIPs for completed experiments. They include predictions, sco
 
 New recipe batches save under `final/`, `final_paral/`, or `pilots/`. Single runs save under `single/`. These folders sit inside `result/<experiment>/` for full-model runs and inside `result/<experiment>/<variant>/` when `RESULT_VARIANT` is set. For example, E5 final uses `result/E5/final/` and E3 partFT final uses `result/E3/partFT/final/`.
 
-Set `USE_LEGACY_RESULT_PATHS = True` to resume an older unlabeled `single` or `final` run saved directly under its experiment or variant root. Scratch checkpoints follow the same folder structure.
+In notebooks with a legacy path option, set `USE_LEGACY_RESULT_PATHS = True` to resume an older unlabeled `single` or `final` run saved directly under its experiment or variant root. Scratch checkpoints follow the same folder structure.

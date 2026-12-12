@@ -70,6 +70,30 @@ Mean development-test accuracy over seeds 17, 29, and 43. E3 partFT used serial 
 | `lower-lr` | 57.06 | 52.84 | −4.225 | 53.50 | 49.57 |
 | `cosine40` | **58.21** | **55.99** | −2.219 | **54.18** | **52.50** |
 
+### E4 partial fine-tuning scores
+
+Mean development-test accuracy over seeds 17, 29, and 43 in serial `final` mode. E4 partFT used three DataLoader workers and the full-model recipe batch used zero. [Paired E4 analysis and three-worker control](result_analysis.md#e4-partial-fine-tuning-results)
+
+| Recipe | Full macro (%) | PartFT macro (%) | PartFT − full macro (pp) | Full unseen (%) | PartFT unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 58.13 | 55.09 | −3.035 | 54.28 | 51.89 |
+| `lower-lr` | 57.16 | 53.25 | −3.901 | 53.75 | 50.35 |
+| `cosine40` | **58.61** | **56.32** | **−2.285** | **54.54** | **52.94** |
+
+At `cosine40`, E4 partFT scored **0.33 pp above E3 partFT** and **3.61 pp below E2 partFT**. Full fine-tuning gave the original E4 its highest accuracy.
+
+### E8 partial fine-tuning scores
+
+Mean development-test accuracy across seeds 17, 29 and 43. Both E8 batches and E2 partFT used serial `final` mode with three DataLoader workers. [Paired E8 partFT analysis](result_analysis.md#e8-partial-fine-tuning-results)
+
+| Recipe | Full macro (%) | PartFT macro (%) | PartFT − full macro (pp) | Full unseen (%) | PartFT unseen (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reference20` | 59.51 | 59.79 | +0.285 | 55.58 | 55.97 |
+| `lower-lr` | **59.72** | 59.84 | +0.120 | **55.99** | 56.06 |
+| `cosine40` | 59.41 | **59.85** | +0.438 | 55.38 | **56.08** |
+
+E2 led all four partFT variants under every recipe. E8 partFT stayed within **0.12 pp** of E2 partFT while using **27.0% less FP16 storage**. With `lower-lr`, E8 partFT gave up just **0.011 pp** versus its own `cosine40` score in half the training time per seed.
+
 ## Implementation shared by the experiments
 
 ### Three windows enter one convolution together
@@ -166,9 +190,16 @@ The estimates below assume full-model fine-tuning with the common schedule in th
 ![E4 combines the three-channel input and widened stem with the four-lane ConvT replacements. The diagram traces the branch sizes through the retained GRU-64 and classifier.](figures/experiment-e4-details.png)
 
 - **Input and model.** Three stacked log-mel maps through the dense stem, the four-lane block in all three ConvTs, and the original GRU-64.
-- **Checkpoint.** Start from the same `task1_1.ckpt` as E1. Apply the E2 stem initialization and E3 ConvT initialization before joint fine-tuning.
+- **Checkpoint.** Start from the same `task1_1.ckpt` as E1. Apply the E2 stem initialization and E3 ConvT initialization. Compare full fine-tuning with jointly training only the two new stem slices and the ConvT replacement lanes and gates.
 - **Expected performance.** This is the main accuracy candidate. Aim for **+0.5 pp** or more over E1. Compare E4 with **both E2 and E3** to see whether combining the changes helps.
 - **Time on A100.** **1.2–3.1 h per seed**.
+
+#### E4 redesign with zero-initialized residual gates
+
+The [redesigned E4 notebook](E4_three_windows_and_hierarchy_redesign.ipynb) keeps the three-window stem and GRU-64. In each ConvT, the original grouped pair has coefficient 1. Two independently trained copies process the half- and quarter-resolution maps, and a third path uses max pooling. The first block retains NTU’s 3-tap kernels and the two later blocks retain both 5-tap kernels on all convolutional paths. Each output is `main + g2 × half + g4 × quarter + gMax × peak`. The nine signed gates and the new stem slices start at zero. Check the initial logits against NTU, then fine-tune all parameters. The original E4 diagrams and scores above describe the earlier softmax design.
+
+- **Profile.** The model has **62,962 parameters**, **125,924 FP16 bytes** and **13,967,964 model MACs** per clip, including 829,440 residual MACs. This adds 3,450 bytes and 691,200 MACs over the earlier E4. The notebook checks both caps and saves the learned gates and measured costs for every exported model.
+- **Comparison.** Use full E2 to test the added hierarchy. Use original full E4 to test kernel preservation and residual fusion together. Three DataLoader workers match full E2 and original 20-epoch E4. The older E4 recipe batch used zero workers. Default outputs go to `result/E4/redesign/final/<recipe>/`, with the same paths under `checkpoints/` on scratch.
 
 ### E5 · Combined model with mean-only head
 
@@ -258,7 +289,7 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 
 ### Training recipe batches for E1–E8
 
-Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](E2_three_window_input_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 recipes](E7_frequency_hierarchy_recipe.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](E8_three_windows_mean_only_partFT.ipynb)
+Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](E2_three_window_input_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 recipes](E7_frequency_hierarchy_recipe.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](E8_three_windows_mean_only_partFT.ipynb)
 
 ```python
 RECIPE_MODE = "pilot"  # TOD: CHOOSING
@@ -292,11 +323,13 @@ E2 partFT trains the **126 new weights** in the short- and medium-window slices 
 
 E3 partFT trains **5,268 parameters** in the three replacement ConvT modules. The replacement lanes update their BatchNorm statistics. The inherited parameters and BatchNorm statistics are frozen, including those in the original stem and ConvT pointwise projections. The FP16 inference cost is **122,222 parameter bytes and 12,212,316 model MACs per clip**. [E3 partFT notebook](E3_convt_hierarchy_partFT.ipynb)
 
-E4 partFT trains the **126 stem weights** from E2 partFT and the **5,268 ConvT parameters** from E3 partFT, for **5,394 trainable parameters**. Its FP16 inference cost is **122,474 parameter bytes and 13,276,764 model MACs per clip**. [E4 partFT notebook](E4_three_windows_and_hierarchy_partFT.ipynb)
+E4 partFT trains the **126 stem weights** from E2 partFT and the **5,268 ConvT parameters** from E3 partFT, for **5,394 trainable parameters**. Its FP16 inference cost is **122,474 parameter bytes and 13,276,764 model MACs per clip**. [E4 partFT notebook](backup/E4_three_windows_and_hierarchy_partFT.ipynb)
 
 E8 partFT trains the **126 short- and medium-window stem weights** using E2 partFT’s initialization and freezing. It keeps E8’s mean-only readout and exports at **85,104 FP16 parameter bytes and 11,525,916 model MACs per clip**. Compare E8 partFT with E8 full tuning to measure the effect of freezing, and with E2 partFT to measure GRU removal under the same training scope. It uses up to three DataLoader workers to match the saved E8 full-model and E2 partFT runs. [E8 partFT notebook](E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning settings](result/E8/reference20/run_info.json) · [E2 partFT settings](result/E2/partFT/reference20/run_info.json)
 
-All four partFT notebooks default to sequential `final` with `reference20`, `lower-lr`, and `cosine40`. Results use `result/<experiment>/partFT/final/<recipe>/` with matching scratch checkpoint folders. Compare each model with its full-model version at the same recipe, seed, split, and loader count. The saved full-model recipe batches used three loaders for E2 serial and E8, and zero for E3 and E4. E4 partFT versus E2 partFT measures the effect of adding and training the ConvT replacement with the three-window input. [E2 serial settings](result/E2/reference20/run_info.json) · [E3 parallel settings](result/E3/final_paral/reference20/run_info.json) · [E4 serial settings](result/E4/reference20/run_info.json)
+All four partFT notebooks default to sequential `final` with `reference20`, `lower-lr`, and `cosine40`. New results use `result/<experiment>/partFT/final/<recipe>/` with matching scratch checkpoint folders. The earlier E2 download uses `result/E2/partFT/<recipe>/`.
+
+Pair runs by recipe, seed and split. E2, E4 and E8 partFT used three DataLoader workers. Compare E4 with E2 for the ConvT change and E8 with E2 for removal of the GRU and mixer. E3 partFT and the full E4 recipe batch used zero workers. Use the original three-worker full E4 run as an additional `reference20` control. [E2 partFT settings](result/E2/partFT/reference20/run_info.json) · [E3 partFT settings](result/E3/partFT/final/reference20/run_info.json) · [E4 partFT settings](result/E4/partFT/final/reference20/run_info.json) · [E8 partFT settings](result/E8/partFT/final/reference20/run_info.json) · [E4 full recipe settings](result/E4/reference20/run_info.json) · [Original E4 settings](result/E4/run_info.json)
 
 #### Parallel training in E1–E8
 
