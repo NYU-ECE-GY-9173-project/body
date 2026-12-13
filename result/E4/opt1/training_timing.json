@@ -1,0 +1,209 @@
+{
+  "mode": "opt1",
+  "max_concurrent_recipes": 1,
+  "fresh": true,
+  "training_wall_seconds": 1355.983308144001,
+  "feature_cache_build_seconds": 0.0,
+  "gpu_memory": {
+    "capacity_bytes": 47719186432,
+    "used_at_start_bytes": 1853358080,
+    "sampled_peak_used_bytes": 4019716096,
+    "sample_interval_seconds": 1
+  },
+  "comparison": {
+    "recipe_order": [
+      "gate-only",
+      "residual-partFT",
+      "differential-lr"
+    ],
+    "recipe_settings": {
+      "gate-only": {
+        "epochs": 20,
+        "batch_size": 128,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      },
+      "residual-partFT": {
+        "epochs": 20,
+        "batch_size": 128,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      },
+      "differential-lr": {
+        "epochs": 20,
+        "batch_size": 128,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3
+      }
+    },
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+    "model": {
+      "variant_version": 2,
+      "experiment": "E4",
+      "variant": "redesign",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 3,
+      "replacement_convt_pairs": [
+        [
+          "codw2d_1L1",
+          "codw2d_1R1"
+        ],
+        [
+          "codw2d_2_1L",
+          "codw2d_2_1R"
+        ],
+        [
+          "codw2d_2_2L",
+          "codw2d_2_2R"
+        ]
+      ],
+      "kernel_taps_per_block": [
+        3,
+        5,
+        5
+      ],
+      "fusion": "original_plus_three_signed_residuals",
+      "residual_paths": [
+        "avg2",
+        "avg4",
+        "max3"
+      ],
+      "initial_residual_gates": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readout": "GRU-64 and frequency mean"
+    },
+    "frontend": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        2048,
+        4096,
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": true
+    },
+    "fine_tuning_by_recipe": {
+      "gate-only": {
+        "scope": "gate-only",
+        "trainable_parameters": 135,
+        "batch_norm_running_stats": "frozen",
+        "groups": {
+          "new_stem": {
+            "parameters": 126,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          },
+          "gates": {
+            "parameters": 9,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          }
+        }
+      },
+      "residual-partFT": {
+        "scope": "residual-partFT",
+        "trainable_parameters": 4791,
+        "batch_norm_running_stats": "coarse_only",
+        "groups": {
+          "new_stem": {
+            "parameters": 126,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          },
+          "gates": {
+            "parameters": 9,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          },
+          "coarse": {
+            "parameters": 4656,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          }
+        }
+      },
+      "differential-lr": {
+        "scope": "differential-lr",
+        "trainable_parameters": 62962,
+        "batch_norm_running_stats": "all",
+        "groups": {
+          "new_stem": {
+            "parameters": 126,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          },
+          "gates": {
+            "parameters": 9,
+            "lr_scale": 3.0,
+            "peak_lr": 0.00030000000000000003,
+            "end_lr": 3.0000000000000004e-05
+          },
+          "coarse": {
+            "parameters": 4656,
+            "lr_scale": 1.0,
+            "peak_lr": 0.0001,
+            "end_lr": 1e-05
+          },
+          "inherited": {
+            "parameters": 57881,
+            "lr_scale": 0.1,
+            "peak_lr": 1e-05,
+            "end_lr": 1.0000000000000002e-06
+          },
+          "classifier": {
+            "parameters": 290,
+            "lr_scale": 0.1,
+            "peak_lr": 1e-05,
+            "end_lr": 1.0000000000000002e-06
+          }
+        }
+      }
+    },
+    "training_filenames_sha256": "6b1b797ca5853b98aaefab8aa471445b5329fb8704366e1dc61e5462b7f6b58c",
+    "training_precision": "bf16_amp",
+    "gpu": "NVIDIA L40S",
+    "gpu_capacity_bytes": 47719186432,
+    "pytorch": "2.7.1+cu118",
+    "cuda": "11.8",
+    "allocated_cpus": 4,
+    "max_loader_workers_per_recipe": 3
+  },
+  "batch_dir": "batches/run-w77asj6w",
+  "train_and_score_wall_seconds": 1883.4571433760284
+}

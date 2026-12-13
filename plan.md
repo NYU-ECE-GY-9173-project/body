@@ -4,6 +4,16 @@ Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-sc
 
 ## Results at a glance
 
+**[E8 opt2](#e8-opt2-scores).** `tiny-lr` led opt2 at **59.868%**, 0.009 percentage points (pp) behind opt1 `micro-lr`. Removing the GRU and mixer saved 27.0% of E2’s FP16 storage and cost 0.220–0.234 pp in matched opt2 comparisons.
+
+**[E7 opt2](#e7-opt2-scores).** `small-micro` reached **60.092%**, just 0.005 pp behind E2 `micro10` with 25.4% less FP16 storage. The standalone direct mean needed no fine-tuning and scored **60.074%** at **1.367 ms/clip** on H200.
+
+**[E4 opt2](#e4-opt2-scores).** `micro-both` raised redesigned E4 to **60.052%**, up 0.165 pp over opt1. The lower stem learning rate accounted for most of the gain. E2 `micro10` remains 0.045 pp ahead with lower inference cost.
+
+**[E2 opt2](#e2-opt2-scores).** `micro10` leads trained E2 runs at **60.097%**, up 0.059 pp over opt1. With both new windows weighted at zero, E2 reproduced E0’s **60.360%** and every saved prediction.
+
+**Opt1 results.** [E7 and its frozen direct mean](#e7-opt1-scores) · [E4 and E8 versus their previous best](#e4-and-e8-opt1-scores) · [E2, E4 and E8 accuracy and cost on L40S](result_analysis.md#opt1-accuracy-and-inference-cost)
+
 Development-test scores for the original 20-epoch E1–E8 runs are means over seeds 17, 29, and 43. E0 is a single checkpoint evaluation. Latency is the mean of each run’s batch-one waveform-to-logits median on one H200. [Detailed result analysis](result_analysis.md)
 
 | Experiment | Macro accuracy (%) | Unseen-device accuracy (%) | FP16 bytes | Model MACs/clip (M) | H200 latency (ms) |
@@ -60,7 +70,11 @@ Full fine-tuning on the same three windows and seeds 17, 29 and 43. Original E4 
 | `lower-lr` | 57.16 | **59.70** | **59.71** | +2.540 | −0.015 | **56.16** |
 | `cosine40` | **58.61** | 59.58 | 59.59 | +0.971 | −0.017 | 55.81 |
 
-The redesign beat original E4 in all nine fits. It stayed within **0.05 pp** of full E2 on every recipe mean while using **8.0% more FP16 storage** and **16.7% more model MACs**. Use `lower-lr` to present the redesign and E2 as its simpler control. Differences use unrounded scores.
+The redesign beat original E4 in all nine fits. It stayed within **0.05 pp** of full E2 on every recipe mean while using **8.0% more FP16 storage** and **16.7% more model MACs**. Use `lower-lr` for the full-model comparison with E2 and [`gate-only`](#e4-and-e8-opt1-scores) for the highest E4 mean. Differences use unrounded scores.
+
+![Full fine-tuning improved by 1.29, 2.54 and 0.97 percentage points over original E4. The separate opt1 sweep peaked at 59.89% with gate-only. The redesign uses 98.4% of the FP16 storage limit and 46.6% of the model MAC limit.](figures/e4-redesign-results.png)
+
+[E4 visual checklist](checklist.md) · [Training settings](#opt1-recipes) · [Verified E4 opt1 results](result_analysis.md#e4-opt1-results)
 
 ### E2 partial fine-tuning scores
 
@@ -71,6 +85,33 @@ Mean development-test accuracy for matched full-model and stem-only `final` runs
 | `reference20` | 59.47 | 59.85 | +0.386 | 55.76 | 56.16 |
 | `lower-lr` | **59.71** | **59.95** | +0.239 | **56.23** | **56.34** |
 | `cosine40` | 59.59 | 59.93 | +0.334 | 55.76 | 56.29 |
+
+### E2 opt1 scores
+
+Development-test means across seeds 17, 29 and 43. All four recipes train the same 126 short- and medium-window stem weights. Changes use unrounded scores against the earlier stem-only `lower-lr` control. [Paired E2 opt1 analysis](result_analysis.md#e2-opt1-results)
+
+| Recipe | Epochs | Macro (%) | Δ macro (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `lower-lr` control | 20 | 59.951 | — | 56.34 | 1.1272 |
+| `micro-lr` | 20 | **60.037** | +0.086 | **56.46** | **1.1220** |
+| `short10` | 10 | 60.012 | +0.061 | 56.43 | 1.1247 |
+| `light-mask` | 20 | 59.949 | −0.002 | 56.35 | 1.1277 |
+
+**`micro-lr`** gave E2 its highest opt1 mean accuracy and lowest opt1 log loss. **`short10`** came within 0.026 pp in half the epochs. E0 led the best opt1 recipe by 0.323 pp overall. [Opt1 scores](result/E2/opt1/recipe_comparison.csv) · [Matched E8 comparison](result_analysis.md#opt1-accuracy-and-inference-cost)
+
+### E2 opt2 scores
+
+Each recipe trains the same 126 new stem weights. Deltas compare three-seed development-test means with opt1 `micro-lr` using unrounded scores. The zero-update row is a single evaluation with both new stem slices at zero.
+
+| E2 recipe | Epochs | Macro (%) | Δ vs opt1 (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Zero update (= E0) | 0 | 60.360 | +0.323 | 57.010 | 1.1146 |
+| Opt1 `micro-lr` | 20 | 60.037 | — | 56.465 | 1.1220 |
+| `tiny-lr` | 20 | 60.088 | +0.050 | 56.475 | **1.1183** |
+| `micro10` | 10 | **60.097** | **+0.059** | **56.549** | 1.1193 |
+| `micro-no-mixstyle` | 20 | 60.013 | −0.024 | 56.529 | 1.1258 |
+
+**Use `micro10` for the trained E2 comparison with E8.** It improved on `micro-lr` in all three seeds and took 35.7 s of training per seed on the H200. Its 0.009 pp lead over `tiny-lr` is too small to distinguish across recording locations. All nine fits trailed E0 overall and on unseen devices. [Opt2 scores](result/E2/opt2/recipe_comparison.csv) · [Zero-update comparison](result/E2/opt2/diagnostics/comparison.csv) · [Paired analysis and timing](result_analysis.md#e2-opt2-results)
 
 ### E3 partial fine-tuning scores
 
@@ -104,7 +145,35 @@ Mean development-test accuracy over seeds 17, 29 and 43. Both runs used serial `
 | `lower-lr` | **59.65** | **59.80** | +0.149 | **56.25** | **56.11** |
 | `cosine40` | 59.36 | 59.59 | +0.239 | 55.67 | 55.73 |
 
-Training only the hierarchy improved overall accuracy in all nine comparisons with full E7. **Bypassing the hierarchy scored higher in all nine runs** at **60.07% overall and 56.66% unseen**. The frozen CNN, direct frequency mean and classifier produced one identical set of predictions across all recipes and seeds. Standalone latency remains unmeasured.
+Training only the hierarchy improved overall accuracy in all nine comparisons with full E7. **Bypassing the hierarchy scored higher in all nine partFT runs** at **60.07% overall and 56.66% unseen**. The bypass predictions were identical across these nine L40S runs. [E7 opt2](#e7-opt2-scores) measured the standalone model on H200.
+
+### E7 opt1 scores
+
+Each recipe ran for 20 epochs with seeds 17, 29 and 43. Changes use the previous best trained E7, partFT `lower-lr`, before rounding. The last row bypasses the mixer and frequency hierarchy on the same H200 runs. [Opt1 scores](result/E7/opt1/recipe_comparison.csv) · [Paired comparisons and mixer analysis](result_analysis.md#e7-opt1-results)
+
+| Recipe | Hierarchy coefficient in FP16 | Macro (%) | Δ macro (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Previous partFT `lower-lr` | 0.03857 | 59.802 | — | 56.111 | 1.12534 |
+| `micro-lr` | 0.03857 | 59.997 | +0.195 | 56.438 | **1.12432** |
+| `adaptive-mixer` | 0.01628 | 59.930 | +0.128 | 56.323 | 1.12528 |
+| `small-mixer` | 0.00977 | **60.020** | **+0.218** | **56.492** | 1.12499 |
+| Frozen direct mean | Bypassed | 60.074 | — | 56.657 | 1.12528 |
+
+**`small-mixer` led E7 opt1** and finished just 0.018 pp behind E2 `micro-lr` with 25.4% less FP16 storage and 12.4% fewer model MACs. The frozen direct mean scored higher in all nine opt1 fits. Its 0.054 pp lead over `small-mixer` is uncertain across recording locations.
+
+### E7 opt2 scores
+
+Development-test means over seeds 17, 29 and 43. Each recipe trained the same 1,040 hierarchy parameters for 20 epochs. Deltas use unrounded scores against opt1 `small-mixer`. Bold marks the best trained E7 result in each metric. The standalone model uses the frozen CNN, frequency mean and classifier.
+
+| E7 recipe | Macro (%) | Δ vs opt1 (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: |
+| opt1 `small-mixer` | 60.020 | — | 56.492 | 1.12499 |
+| `small-micro` | **60.092** | +0.072 | 56.599 | 1.12431 |
+| `tiny-mixer` | 60.087 | +0.068 | 56.586 | **1.12428** |
+| `tiny-micro` | 60.049 | +0.030 | **56.609** | 1.12480 |
+| Standalone direct mean | 60.074 | — | 56.657 | 1.12528 |
+
+**Use `small-micro` as the trained E7 reference.** It beat opt1 in all three seeds. Its 0.018 pp lead over the standalone mean is uncertain across recording locations. The standalone model had higher unseen accuracy and 22.1% lower measured H200 latency. [Scores](result/E7/opt2/recipe_comparison.csv) · [Control comparisons](result/E7/opt2/diagnostics/comparison.csv) · [Paired analysis and cost](result_analysis.md#e7-opt2-results)
 
 ### E8 partial fine-tuning scores
 
@@ -116,7 +185,53 @@ Mean development-test accuracy across seeds 17, 29 and 43. Both E8 batches and E
 | `lower-lr` | **59.72** | 59.84 | +0.120 | **55.99** | 56.06 |
 | `cosine40` | 59.41 | **59.85** | +0.438 | 55.38 | **56.08** |
 
-E2 led the five trained partFT variants (E2, E3, E4, E7 and E8) in macro accuracy under every recipe. E8 partFT stayed within **0.12 pp** of E2 partFT while using **27.0% less FP16 storage**. With `lower-lr`, E8 partFT gave up just **0.011 pp** versus its own `cosine40` score in half the training time per seed.
+E2 led the five trained partFT variants (E2, E3, E4, E7 and E8) in macro accuracy under all three original recipes. E8 partFT stayed within **0.12 pp** of E2 partFT while using **27.0% less FP16 storage**. With `lower-lr`, E8 partFT gave up just **0.011 pp** versus its own `cosine40` score in half the training time per seed.
+
+### E4 and E8 opt1 scores
+
+Development-test means over seeds 17, 29 and 43. Each change uses the model’s previous highest mean macro accuracy, calculated before rounding. All six opt1 recipes ran for 20 epochs. [E4 scores](result/E4/opt1/recipe_comparison.csv) · [E8 scores](result/E8/opt1/recipe_comparison.csv)
+
+| Model | Recipe | Trainable parameters | Macro (%) | Δ macro (pp) | Unseen (%) | Log loss ↓ |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| E4 redesign | Previous full `lower-lr` | 62,962 | 59.696 | — | 56.162 | **1.1252** |
+| E4 redesign | `gate-only` | 135 | **59.887** | +0.191 | **56.276** | 1.1327 |
+| E4 redesign | `residual-partFT` | 4,791 | 59.305 | −0.392 | 55.330 | 1.1481 |
+| E4 redesign | `differential-lr` | 62,962 | 59.497 | −0.200 | 56.108 | 1.1277 |
+| E8 | Previous partFT `cosine40` | 126 | 59.848 | — | 56.077 | 1.1426 |
+| E8 | `micro-lr` | 126 | **59.877** | +0.029 | **56.168** | **1.1328** |
+| E8 | `stem-head` | 416 | 59.629 | −0.219 | 55.838 | 1.1423 |
+| E8 | `stem-head-diff` | 416 | 59.673 | −0.175 | 55.859 | 1.1381 |
+
+Both winners improved on their previous best in two of three seeds. Both 95% recording-location intervals for the macro gains include zero. [E4 `gate-only`](result_analysis.md#e4-opt1-results) trains 126 stem weights and nine gates. [E8 `micro-lr`](result_analysis.md#e8-opt1-results) cut the previous best’s epoch count in half and reduced log loss by 0.0098.
+
+**Opt1 model choice.** E2 `micro-lr` led the three-window opt1 models at **60.037%**. E8 `micro-lr` is the compact choice. It finished just 0.010 pp behind E4 `gate-only` with 32.4% less FP16 storage, 17.5% fewer model MACs and 42.3% lower measured L40S latency. [Paired comparisons and timings](result_analysis.md#opt1-accuracy-and-inference-cost)
+
+### E4 opt2 scores
+
+All four redesigned E4 recipes trained 126 new stem weights and nine residual gates for 20 epochs. Scores are development-test means over seeds 17, 29 and 43. Changes use unrounded scores against the previous best, opt1 `gate-only`.
+
+| E4 recipe | Peak LR, stem / gates | Macro (%) | Δ vs opt1 (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| opt1 `gate-only` | 1e-4 / 1e-4 | 59.887 | — | 56.276 | 1.1327 |
+| `micro-stem` | 3e-5 / 1e-4 | 60.008 | +0.121 | 56.478 | 1.1281 |
+| `micro-gates` | 1e-4 / 3e-5 | 59.902 | +0.015 | 56.333 | 1.1320 |
+| `micro-both` | 3e-5 / 3e-5 | **60.052** | +0.165 | **56.522** | **1.1278** |
+
+**`micro-both` improved overall and unseen accuracy in every seed.** With its trained stem fixed, switching off all residual gates gave 60.036%. Keeping only the half-resolution gates gave 60.071%. Neither change clearly improved accuracy across recording locations. These checks used the same computation graph. [Scores](result/E4/opt2/recipe_comparison.csv) · [Gate checks](result/E4/opt2/diagnostics/comparison.csv) · [Paired analysis and cost](result_analysis.md#e4-opt2-results)
+
+### E8 opt2 scores
+
+All four recipes trained only the 126 new stem weights. Deltas compare development-test means over seeds 17, 29 and 43 with opt1 `micro-lr` using unrounded scores. Bold marks the best trained value in each metric.
+
+| E8 recipe | Epochs | Macro (%) | Δ vs opt1 (pp) | Unseen (%) | Log loss ↓ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Zero update (= E7 direct mean) | 0 | 60.074 | — | 56.657 | 1.12528 |
+| opt1 `micro-lr` | 20 | **59.877** | — | 56.168 | 1.13278 |
+| `tiny-lr` | 20 | 59.868 | −0.009 | **56.269** | **1.12898** |
+| `micro10` | 10 | 59.862 | −0.015 | 56.175 | 1.13053 |
+| `micro-no-mixstyle` | 20 | 59.783 | −0.094 | 56.141 | 1.13648 |
+
+**Opt1 `micro-lr` retained the highest trained macro accuracy.** Opt2 `tiny-lr` gave the best trained unseen accuracy and log loss. E8’s zero-update predictions matched the standalone single-window mean exactly. All nine opt2 fits trailed that control and their matched E2 runs on both accuracy measures. [Scores](result/E8/opt2/recipe_comparison.csv) · [Zero-update comparisons](result/E8/opt2/diagnostics/comparison.csv) · [Paired analysis and cost](result_analysis.md#e8-opt2-results)
 
 ## Implementation shared by the experiments
 
@@ -220,7 +335,13 @@ The estimates below assume full-model fine-tuning with the common schedule in th
 
 #### E4 redesign with zero-initialized residual gates
 
-The [redesigned E4 notebook](E4_three_windows_and_hierarchy_redesign.ipynb) keeps the three-window stem and GRU-64. In each ConvT, the original grouped pair has coefficient 1. Two independently trained copies process the half- and quarter-resolution maps, and a third path uses max pooling. The first block retains NTU’s 3-tap kernels and the two later blocks retain both 5-tap kernels on all convolutional paths. Each output is `main + g2 × half + g4 × quarter + gMax × peak`. The nine signed gates and the new stem slices start at zero. Check the initial logits against NTU, then fine-tune all parameters. The original E4 diagrams and scores above describe the earlier softmax design.
+The [E4 opt1](backup/E4_three_windows_and_hierarchy_opt1.ipynb) and [E4 opt2](E4_three_windows_and_hierarchy_opt2.ipynb) notebooks use the same architecture as the full redesign. Green marks the three ConvTs that changed relative to original E4. The input, stem, outer pooling and readout stay the same.
+
+![Redesigned E4 from waveform to ten logits, with tensor sizes on each arrow. A three-tap residual ConvT feeds two parallel five-tap residual ConvTs, followed by the CNN tail, frequency mean and GRU-64.](figures/experiment-e4-redesign.png)
+
+![Original versus redesigned E4. The main pair keeps its NTU kernels and weight of one. Three signed gates add the half-resolution, quarter-resolution and max-pool paths. Tables show each path’s tensor sizes in the first and parallel ConvTs.](figures/experiment-e4-redesign-details.png)
+
+The [redesigned E4 notebook](backup/E4_three_windows_and_hierarchy_redesign.ipynb) keeps the three-window stem and GRU-64. In each ConvT, the original grouped pair has coefficient 1. Two independently trained copies process the half- and quarter-resolution maps, and a third path uses max pooling. The first block retains NTU’s 3-tap kernels and the two later blocks retain both 5-tap kernels on all convolutional paths. Each output is `main + g2 × half + g4 × quarter + gMax × peak`. The nine signed gates and the new stem slices start at zero. Check the initial logits against NTU, then fine-tune all parameters. The original E4 diagrams and scores above describe the earlier softmax design.
 
 - **Profile.** All nine exports matched the plan at **62,962 parameters**, **125,924 FP16 bytes** and **13,967,964 model MACs** per clip, including 829,440 residual MACs. This adds 3,450 bytes and 691,200 MACs over the earlier E4. Both limits are met, with **2,076 bytes** to spare. [Export profile](result/E4/redesign/final/lower-lr/seed_17/complexity.json)
 - **Comparison.** Compare the redesign with full E2 to test the added hierarchy and with original full E4 to test kernel preservation and residual fusion together. Three DataLoader workers match full E2 and the original 20-epoch E4 run. The older E4 recipe batch used zero workers. Default outputs go to `result/E4/redesign/final/<recipe>/`, with the same paths under `checkpoints/` on scratch. [Redesign results](result/E4/redesign/final/recipe_comparison.csv)
@@ -313,7 +434,7 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 
 ### Training recipe batches for E1–E8
 
-Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](E2_three_window_input_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](E8_three_windows_mean_only_partFT.ipynb)
+Search for `# TOD: CHOOSING` in Section 1 of the notebook and set the mode and recipe list before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb)
 
 ```python
 RECIPE_MODE = "pilot"  # TOD: CHOOSING
@@ -322,6 +443,8 @@ SELECTED_RECIPES = ("reference20", "lower-lr", "cosine40")
 
 | Mode | Training and scoring | Seeds |
 |---|---|---|
+| `"opt2"` | Default in the E2, E4, E7 and E8 opt2 notebooks. Score initializations and run three recipes sequentially. E4 checks its residual gates and E7 benchmarks the standalone direct mean. | 17, 29 and 43 by default |
+| `"opt1"` | Default in the E2, E4, E7 and E8 opt1 notebooks. Run only the three opt1 recipes for that experiment sequentially on the full training split, then score development-test. | 17, 29 and 43 by default |
 | `"single"` | Use the individual run settings. In E2–E5, set `PILOT = True` for a three-epoch recording-location holdout. | `SEEDS` for full training, or 17 for a three-epoch pilot |
 | `"pilot"` | Use the same recording-location holdout for each selected recipe and score its final epoch on that holdout. | 17 |
 | `"final"` | Train the selected recipes sequentially on all 34,900 permitted clips and score them on the 29,680 development-test clips. | `SEEDS`, which defaults to 17, 29 and 43 |
@@ -339,21 +462,91 @@ All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epo
 
 **Result folders.** New runs use `single/`, `pilots/`, `final/`, or `final_paral/` under `result/<experiment>/`. Recipes get their own folder within the mode. For a suffixed variant, set `RESULT_VARIANT` to that suffix so the variant has its own parent folder. For example, E5 final writes to `result/E5/final/<recipe>/` and E4 partFT final writes to `result/E4/partFT/final/<recipe>/`. Each recipe stores its run settings, summary, seed results, FP16 exports, and analysis ZIP. Share the ZIPs with the mode folder’s `recipe_comparison.csv` and timing records. For resumed runs include `batches/run-*/training_timing.json` and each seed’s `training_history.csv`.
 
-**Resume.** Rerun with the same variant, mode, recipe parameters, seed list, and label. The scratch `checkpoints/` tree mirrors the result folders. Set `USE_LEGACY_RESULT_PATHS = True` to resume a previous unlabeled `single` or `final` run saved directly under the experiment or variant root. For a new run with an archived full-model E2 or E4 notebook, set `FINAL_TRIAL_LABEL` to use a dedicated trial folder.
+**Resume.** Rerun with the same variant, mode, recipe parameters, seed list, and label. The scratch `checkpoints/` tree mirrors the result folders. In notebooks that offer `USE_LEGACY_RESULT_PATHS`, set it to `True` to resume a previous unlabeled `single` or `final` run saved directly under the experiment or variant root. For a new run with an archived full-model E2 or E4 notebook, set `FINAL_TRIAL_LABEL` to use a dedicated trial folder.
+
+#### Opt2 recipes
+
+The [E2](E2_three_window_input_opt2.ipynb), [redesigned E4](E4_three_windows_and_hierarchy_opt2.ipynb), [E7](E7_frequency_hierarchy_opt2.ipynb) and [E8](E8_three_windows_mean_only_opt2.ipynb) notebooks default to `opt2`. Each notebook scores every distinct FP16 initialization once on development-test, then runs nine independent fits from `task1_1.ckpt`. Seeds are 17, 29 and 43. Earlier runs supply controls and do not need to be repeated.
+
+| Model | Recipe | Epochs | Stem peak LR | Gate peak LR | Freq-MixStyle probability |
+| --- | --- | ---: | ---: | ---: | ---: |
+| E2 and E8 | `tiny-lr` | 20 | 1e-5 | — | 0.4 |
+| E2 and E8 | `micro10` | 10 | 3e-5 | — | 0.4 |
+| E2 and E8 | `micro-no-mixstyle` | 20 | 3e-5 | — | 0 |
+| E4 redesign | `micro-both` | 20 | 3e-5 | 3e-5 | 0.4 |
+| E4 redesign | `micro-stem` | 20 | 3e-5 | 1e-4 | 0.4 |
+| E4 redesign | `micro-gates` | 20 | 1e-4 | 3e-5 | 0.4 |
+
+All groups warm up for one epoch and follow cosine decay to 10% of their own peak. Keep batch size 128, AdamW, weight decay 1e-4, frequency mask setting 48, MixStyle alpha 0.3, training dropout and frozen BatchNorm statistics.
+
+- **E2 and E8** train only the 126 new stem weights. Each recipe varies one setting from opt1 `micro-lr`. Compare matched seeds between E2 and E8 for the GRU and mixer ablation. Compare initialized E2 with E0 and initialized E8 with the frozen E7 direct mean.
+- **E4** trains the same 126 stem weights and nine signed gates. Together with opt1 `gate-only` (both peaks 1e-4), the recipes complete a two-by-two learning-rate comparison. Compare initialized E4 with E0. For each trained export, compare ordinary inference with `gates_off` (all nine zero) and `half_only` (only the three trained half-resolution gates retained). These checks keep the trained stem fixed. They measure prediction changes, with the original inference graph and cost unchanged.
+
+**E7 mixer experiment.** [E7 opt2](E7_frequency_hierarchy_opt2.ipynb) keeps the single-window CNN, classifier, BatchNorm statistics and outer mixer frozen. All three recipes train the same 1,040 frequency hierarchy parameters for 20 epochs. The previous [opt1 `small-mixer` result](result/E7/opt1/small-mixer/summary.json) supplies the fourth comparison at no extra training cost.
+
+| Recipe | Peak → final LR | Target hierarchy coefficient | FP16 coefficient | Change from `small-mixer` |
+| --- | --- | ---: | ---: | --- |
+| Opt1 `small-mixer` | 1e-4 → 1e-5 | 0.01 | 0.009765625 | Saved control, 60.020% |
+| `small-micro` | 3e-5 → 3e-6 | 0.01 | 0.009765625 | Reduce the learning rate |
+| `tiny-mixer` | 1e-4 → 1e-5 | 0.0025 | 0.00244140625 | Quarter the hierarchy weight |
+| `tiny-micro` | 3e-5 → 3e-6 | 0.0025 | 0.00244140625 | Apply both changes |
+
+Compare `small-micro` against `tiny-micro` to isolate the mixer setting and `tiny-mixer` against `tiny-micro` to isolate learning rate within opt2. Pair by seed and recording location. Compare each trained score with the untrained model at the same mixer setting and with its own direct mean. This checks whether training helps beyond simply reducing the hierarchy contribution.
+
+The standalone direct mean removes the hierarchy and mixer and uses the inherited CNN, frequency mean and classifier. It needs no updates. The [export profile](result/E7/opt2/diagnostics/direct_mean/complexity.json) confirms 42,426 parameters, 84,852 FP16 bytes and 10,461,468 MACs per clip. The notebook reloads the standalone export, [measures latency separately](result/E7/opt2/diagnostics/direct_mean/timing.json) and checks its predictions against each fit’s bypass. See `diagnostics/direct_mean/` for the standalone export and `diagnostics/zero_update/` for the two initializations.
+
+Use `result/<experiment>/opt2/` and the corresponding `checkpoints/<experiment>/opt2/` on scratch. Each recipe has a folder and analysis ZIP. `diagnostics/comparison.csv` links per-seed scores to predictions and reports percentage-point changes from the applicable controls. The diagnostics ZIP contains the additional scores and predictions. Rerunning with unchanged settings reuses completed checks. A `pilot` run uses seed 17 on held-out training locations and skips development-test diagnostics.
+
+#### Opt1 recipes
+
+Use [E2 opt1](backup/E2_three_window_input_opt1.ipynb), [E4 opt1](backup/E4_three_windows_and_hierarchy_opt1.ipynb), [E7 opt1](backup/E7_frequency_hierarchy_opt1.ipynb) or [E8 opt1](backup/E8_three_windows_mean_only_opt1.ipynb). Each starts nine independent fits from `task1_1.ckpt`. The default `opt1` mode accepts only that experiment’s new recipes. To screen them on held-out training locations, set `RECIPE_MODE = "pilot"` and `SELECTED_RECIPES = tuple(OPT1_RECIPES)`. The other modes retain their original recipe defaults.
+
+| Model | Recipe | Epochs | Trainable parameters | Peak LR | Frequency mask |
+| --- | --- | ---: | ---: | --- | ---: |
+| E2 | `micro-lr` | 20 | 126 | 3e-5 | 48 |
+| E2 | `short10` | 10 | 126 | 1e-4 | 48 |
+| E2 | `light-mask` | 20 | 126 | 1e-4 | 24 |
+| E4 redesign | `gate-only` | 20 | 135 | 1e-4 | 48 |
+| E4 redesign | `residual-partFT` | 20 | 4,791 | 1e-4 | 48 |
+| E4 redesign | `differential-lr` | 20 | 62,962 | 1e-5 to 3e-4 by group | 48 |
+| E7 | `micro-lr` | 20 | 1,040 | 3e-5 | 48 |
+| E7 | `adaptive-mixer` | 20 | 1,041 | 1e-4 | 48 |
+| E7 | `small-mixer` | 20 | 1,040 | 1e-4 | 48 |
+| E8 | `micro-lr` | 20 | 126 | 3e-5 | 48 |
+| E8 | `stem-head` | 20 | 416 | 1e-4 | 48 |
+| E8 | `stem-head-diff` | 20 | 416 | Stem 1e-4, classifier 1e-5 | 48 |
+
+All use AdamW, batch 128, weight decay 1e-4, one warm-up epoch, cosine decay to 10% of each peak, and Freq-MixStyle with probability 0.4 and alpha 0.3. Each E2 recipe varies one setting from the saved [partFT lower-lr control](result/E2/partFT/lower-lr/summary.json). Only the short- and medium-window stem weights train. The inherited network and BatchNorm statistics stay frozen.
+
+E4 keeps the redesigned 3/5/5-tap ConvTs. Compare with [full redesign lower-lr](result/E4/redesign/final/lower-lr/summary.json) and [E2 lower-lr](result/E2/lower-lr/summary.json).
+
+- `gate-only` trains the 126 new stem weights and nine signed gates. All BatchNorm running statistics stay fixed.
+- `residual-partFT` adds 4,656 parameters in the half- and quarter-resolution paths. Only their BatchNorm statistics update.
+- `differential-lr` trains the full network with all BatchNorm updates. Gates peak at 3e-4, new stem slices and coarse branches at 1e-4, and inherited weights including the long-window slice and classifier at 1e-5.
+
+**E7.** Train the frequency hierarchy with the CNN, classifier and BatchNorm statistics frozen. Compare each recipe against [E7 partFT lower-lr](result/E7/partFT/final/lower-lr/summary.json) and the direct-mean predictions on the same clips.
+
+- `micro-lr` leaves NTU’s mixer fixed and reduces the learning rate.
+- `adaptive-mixer` also updates the scalar `param3` from its NTU value. The learned hierarchy coefficient `1 − param3` can reach zero or turn negative. Record it before and after FP16 rounding.
+- `small-mixer` fixes the direct coefficient at 0.99, giving the hierarchy a coefficient of 0.01 in FP32 and 0.009765625 in FP16.
+
+**E8.** Keep the long-window stem slice, intermediate CNN and BatchNorm statistics frozen. Compare the recipes with [E8 partFT lower-lr](result/E8/partFT/final/lower-lr/summary.json). The `micro-lr` run trains only the 126 new stem weights and matches E2’s `micro-lr` recipe for the GRU ablation. The other recipes also train the classifier’s 280 weights and ten biases. `stem-head` uses the same schedule for both groups. `stem-head-diff` scales the classifier learning rate to one tenth of the stem rate throughout training.
+
+Default outputs go to `result/<experiment>/opt1/<recipe>/seed_<N>/` with mirrored scratch checkpoints. Download the entire `opt1/` folder for each experiment. It includes the recipe comparison CSV, timing records, analysis ZIPs and FP16 exports. E4 and E8 histories record group learning rates. E4 records nine residual gates. E7 records the mixer coefficients, four gate weights and paired `direct_mean.csv` predictions. The training scopes leave each experiment’s inference architecture unchanged.
 
 #### Partial fine-tuning variants
 
-E2 partFT trains the **126 new weights** in the short- and medium-window slices of the widened stem. Initialize both slices to zero. Keep the pretrained long-window weights, the inherited network parameters, and BatchNorm running statistics fixed. Training dropout and the recipe augmentations remain active. At export, merge the two learned slices into the standard E2 stem, which keeps the FP16 inference model at **116,594 parameter bytes and 11,966,748 model MACs per clip**. [E2 partFT notebook](E2_three_window_input_partFT.ipynb)
+E2 partFT trains the **126 new weights** in the short- and medium-window slices of the widened stem. Initialize both slices to zero. Keep the pretrained long-window weights, the inherited network parameters, and BatchNorm running statistics fixed. Training dropout and the recipe augmentations remain active. At export, merge the two learned slices into the standard E2 stem, which keeps the FP16 inference model at **116,594 parameter bytes and 11,966,748 model MACs per clip**. [E2 partFT notebook](backup/E2_three_window_input_partFT.ipynb)
 
 E3 partFT trains **5,268 parameters** in the three replacement ConvT modules. The replacement lanes update their BatchNorm statistics. The inherited parameters and BatchNorm statistics are frozen, including those in the original stem and ConvT pointwise projections. The FP16 inference cost is **122,222 parameter bytes and 12,212,316 model MACs per clip**. [E3 partFT notebook](E3_convt_hierarchy_partFT.ipynb)
 
 E4 partFT trains the **126 stem weights** from E2 partFT and the **5,268 ConvT parameters** from E3 partFT, for **5,394 trainable parameters**. Its FP16 inference cost is **122,474 parameter bytes and 13,276,764 model MACs per clip**. [E4 partFT notebook](backup/E4_three_windows_and_hierarchy_partFT.ipynb)
 
-E7 partFT trains **1,040 parameters** in the new frequency hierarchy (784 projection weights, 252 depthwise weights and four gate logits). Keep NTU’s mixer, CNN, classifier and BatchNorm running statistics fixed. The released mixer gives the frequency branch a coefficient of **0.03834** before export. E7’s FP16 inference cost remains **86,934 bytes and 10,478,156 model MACs per clip**. [E7 partFT notebook](E7_frequency_hierarchy_partFT.ipynb) · [Full E7 results](result/E7/recipe_comparison.csv)
+E7 partFT trains **1,040 parameters** in the new frequency hierarchy (784 projection weights, 252 depthwise weights and four gate logits). Keep NTU’s mixer, CNN, classifier and BatchNorm running statistics fixed. The released mixer gives the frequency branch a coefficient of **0.03834** before export. E7’s FP16 inference cost remains **86,934 bytes and 10,478,156 model MACs per clip**. [E7 partFT notebook](backup/E7_frequency_hierarchy_partFT.ipynb) · [Full E7 results](result/E7/recipe_comparison.csv)
 
 E7 partFT compares each recipe and seed with full E7. During bulk scoring it also passes the direct frequency mean through the same frozen classifier, bypassing the mixer and hierarchy. Single-clip latency and MACs cover the normal E7 path. [Recipe comparisons](result/E7/partFT/final/recipe_comparison.csv) · [Direct-mean scores](result/E7/partFT/final/lower-lr/seed_17/metrics.json)
 
-E8 partFT trains the **126 short- and medium-window stem weights** using E2 partFT’s initialization and freezing. It keeps E8’s mean-only readout and exports at **85,104 FP16 parameter bytes and 11,525,916 model MACs per clip**. Compare E8 partFT with E8 full tuning to measure the effect of freezing, and with E2 partFT to measure GRU removal under the same training scope. It uses up to three DataLoader workers to match the saved E8 full-model and E2 partFT runs. [E8 partFT notebook](E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning settings](result/E8/reference20/run_info.json) · [E2 partFT settings](result/E2/partFT/reference20/run_info.json)
+E8 partFT trains the **126 short- and medium-window stem weights** using E2 partFT’s initialization and freezing. It keeps E8’s mean-only readout and exports at **85,104 FP16 parameter bytes and 11,525,916 model MACs per clip**. Compare E8 partFT with E8 full tuning to measure the effect of freezing, and with E2 partFT to measure GRU removal under the same training scope. It uses up to three DataLoader workers to match the saved E8 full-model and E2 partFT runs. [E8 partFT notebook](backup/E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning settings](result/E8/reference20/run_info.json) · [E2 partFT settings](result/E2/partFT/reference20/run_info.json)
 
 All five partFT notebooks default to sequential `final` with `reference20`, `lower-lr`, and `cosine40`. New results use `result/<experiment>/partFT/final/<recipe>/` with matching scratch checkpoint folders. The earlier E2 download uses `result/E2/partFT/<recipe>/`.
 

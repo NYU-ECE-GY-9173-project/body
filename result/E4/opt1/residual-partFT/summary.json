@@ -1,0 +1,95 @@
+{
+  "experiment": "E4",
+  "variant": "opt1",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "residual-partFT",
+    "trainable_parameters": 4791,
+    "batch_norm_running_stats": "coarse_only",
+    "groups": {
+      "new_stem": {
+        "parameters": 126,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      },
+      "gates": {
+        "parameters": 9,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      },
+      "coarse": {
+        "parameters": 4656,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      }
+    }
+  },
+  "reference_experiments": [
+    "E2",
+    "E4",
+    "E0"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5931961506961507,
+    "29": 0.5927573027573028,
+    "43": 0.5931938756938757
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 134.30344607905135,
+    "29": 133.96212943285354,
+    "43": 134.88017080098507
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "residual-partFT",
+  "recipe_mode": "opt1",
+  "analysis_archive": "E4_opt1_residual-partFT_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5930491097157764,
+    "sample_std": 0.0002527147990701475
+  },
+  "overall_log_loss": {
+    "mean": 1.1480633237813436,
+    "sample_std": 0.0003675487381245778
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6129539045275086,
+    "sample_std": 0.0002815029763611383
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0905392024013683,
+    "sample_std": 0.00043051287533663925
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5532996632996633,
+    "sample_std": 0.00030859095588928415
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2629953561950722,
+    "sample_std": 0.000413940964773938
+  }
+}
