@@ -1,0 +1,21 @@
+{
+  "device": "NVIDIA L40S",
+  "batch_size": 1,
+  "warmup_clips": 30,
+  "measured_clips": 200,
+  "waveform_to_logits_including_transfer": {
+    "median_ms": 1.975745995878242,
+    "p95_ms": 1.999592651554849
+  },
+  "frontend_compute": {
+    "median_ms": 0.16777600347995758,
+    "p95_ms": 0.17753919586539268
+  },
+  "network_forward": {
+    "median_ms": 1.7738399505615234,
+    "p95_ms": 1.7964687943458557
+  },
+  "peak_allocated_cuda_bytes": 30954496,
+  "single_vs_batch_max_logit_difference": 0.0078125,
+  "single_vs_batch_same_predictions": true
+}

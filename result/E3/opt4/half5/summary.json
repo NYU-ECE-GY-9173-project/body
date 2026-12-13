@@ -1,0 +1,86 @@
+{
+  "experiment": "E3",
+  "variant": "opt4",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "half_gates_only",
+    "trainable_parameters": 3,
+    "batch_norm_running_stats": "frozen",
+    "gate_mode": "half_only",
+    "groups": {
+      "gates": {
+        "parameters": 3,
+        "lr_scale": 1.0,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06
+      }
+    }
+  },
+  "reference_experiments": [
+    "E0",
+    "E2",
+    "E4"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 5,
+  "seed_macro_accuracy": {
+    "17": 0.6034699472199472,
+    "29": 0.6035371735371735,
+    "43": 0.6034361634361635
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 26.28922539699124,
+    "29": 23.23258750201785,
+    "43": 23.182833451981423
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "half5",
+  "recipe_mode": "opt4",
+  "analysis_archive": "E3_opt4_half5_analysis.zip",
+  "matching_e4_recipe": "",
+  "recipe_settings": {
+    "batch_size": 128,
+    "peak_lr": 3e-05,
+    "end_lr": 3e-06,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "epochs": 5,
+    "gate_mode": "half_only"
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.6034810947310947,
+    "sample_std": 5.141945526844209e-05
+  },
+  "overall_log_loss": {
+    "mean": 1.1161350089444033,
+    "sample_std": 3.3657393085813086e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6198408791809807,
+    "sample_std": 7.717584819225565e-05
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0678847353828391,
+    "sample_std": 2.228324065465849e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5708080808080808,
+    "sample_std": 0.0
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2125380807674075,
+    "sample_std": 6.075117250512194e-05
+  }
+}
