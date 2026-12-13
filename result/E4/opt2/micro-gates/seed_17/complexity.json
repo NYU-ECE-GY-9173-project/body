@@ -1,0 +1,63 @@
+{
+  "input_shape": [
+    1,
+    3,
+    256,
+    33
+  ],
+  "parameters": 62962,
+  "variant": "redesign",
+  "residual_gates": {
+    "codw2d_1R1_avg2": 0.0009765625,
+    "codw2d_1R1_avg4": 0.006011962890625,
+    "codw2d_1R1_max3": 0.004673004150390625,
+    "codw2d_2_1R_avg2": 0.003681182861328125,
+    "codw2d_2_1R_avg4": 0.005706787109375,
+    "codw2d_2_1R_max3": 0.0004954338073730469,
+    "codw2d_2_2R_avg2": 0.0171966552734375,
+    "codw2d_2_2R_avg4": 0.0014104843139648438,
+    "codw2d_2_2R_max3": -0.0021514892578125
+  },
+  "delta_parameter_bytes_vs_original_e4": 3450,
+  "delta_model_macs_vs_original_e4": 691200,
+  "parameter_bytes_fp16": 125924,
+  "model_macs_per_clip": 13967964,
+  "torchinfo_macs_per_clip": 13138524,
+  "added_hierarchy_work_per_clip": {
+    "weighted_sum_macs": 829440,
+    "average_pool_scalar_ops": 497664,
+    "max_pool_comparisons_upper_bound": 1105920,
+    "nearest_resize_output_elements": 552960
+  },
+  "planned_parameters": 62962,
+  "planned_model_macs_per_clip": 13967964,
+  "matches_plan": true,
+  "parameter_limit_bytes": 128000,
+  "model_mac_limit": 30000000,
+  "passes_parameter_cap": true,
+  "passes_model_mac_cap": true,
+  "delta_parameter_bytes_vs_e1": 9582,
+  "delta_model_macs_vs_e1": 3065664,
+  "parameter_dtypes": [
+    "torch.float16"
+  ],
+  "profiler": "DCASE torchinfo convention plus three residual MACs per block output element",
+  "torchinfo_version": "1.8.0",
+  "handcrafted_front_end": {
+    "sample_rate": 44100,
+    "window_lengths": [
+      2048,
+      4096,
+      8192
+    ],
+    "fft": 8192,
+    "hop": 1364,
+    "mel_bands": 256,
+    "epsilon": 1e-05,
+    "hann_energy_scaling": true,
+    "fft_frames_per_window": 33,
+    "fft_calls_per_clip": 99,
+    "dense_mel_projection_macs_per_clip": 103834368,
+    "sparse_mel_projection_macs_upper_bound": 811206
+  }
+}

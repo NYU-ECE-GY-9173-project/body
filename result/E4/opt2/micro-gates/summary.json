@@ -1,0 +1,90 @@
+{
+  "experiment": "E4",
+  "variant": "opt2",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "gate-only",
+    "trainable_parameters": 135,
+    "batch_norm_running_stats": "frozen",
+    "groups": {
+      "new_stem": {
+        "parameters": 126,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      },
+      "gates": {
+        "parameters": 9,
+        "lr_scale": 0.3,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06
+      }
+    }
+  },
+  "reference_experiments": [
+    "E2",
+    "E4",
+    "E0"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5991640504140504,
+    "29": 0.5987584175084175,
+    "43": 0.5991282191282191
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 114.44030831501004,
+    "29": 114.32100035501935,
+    "43": 114.54673913202714
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA H200",
+    "29": "NVIDIA H200",
+    "43": "NVIDIA H200"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "micro-gates",
+  "recipe_mode": "opt2",
+  "analysis_archive": "E4_opt2_micro-gates_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "gate_peak_lr": 3e-05
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5990168956835623,
+    "sample_std": 0.00022456445740751658
+  },
+  "overall_log_loss": {
+    "mean": 1.1320292648979826,
+    "sample_std": 0.0002528182634902989
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6168848382300158,
+    "sample_std": 2.8420182059545366e-05
+  },
+  "known_devices_log_loss": {
+    "mean": 1.079748362044905,
+    "sample_std": 0.0003633580966469493
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5633333333333334,
+    "sample_std": 0.0007070707070706799
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2364854526185756,
+    "sample_std": 0.0005060240571036778
+  }
+}

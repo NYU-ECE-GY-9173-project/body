@@ -1,0 +1,89 @@
+{
+  "experiment": "E4",
+  "variant": "opt1",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "gate-only",
+    "trainable_parameters": 135,
+    "batch_norm_running_stats": "frozen",
+    "groups": {
+      "new_stem": {
+        "parameters": 126,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      },
+      "gates": {
+        "parameters": 9,
+        "lr_scale": 1.0,
+        "peak_lr": 0.0001,
+        "end_lr": 1e-05
+      }
+    }
+  },
+  "reference_experiments": [
+    "E2",
+    "E4",
+    "E0"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5992315042315043,
+    "29": 0.5987240649740649,
+    "43": 0.5986563836563836
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 120.5694052449835,
+    "29": 119.32432490598876,
+    "43": 119.3284325019631
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "gate-only",
+  "recipe_mode": "opt1",
+  "analysis_archive": "E4_opt1_gate-only_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5988706509539843,
+    "sample_std": 0.00031433502209181997
+  },
+  "overall_log_loss": {
+    "mean": 1.1327264010548206,
+    "sample_std": 0.00026867591943018337
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6169513237279735,
+    "sample_std": 0.0003088962288687472
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0805362704474166,
+    "sample_std": 0.00026033962778593847
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5627609427609428,
+    "sample_std": 0.00035473581659439693
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2370012276623406,
+    "sample_std": 0.00040678425963432054
+  }
+}

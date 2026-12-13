@@ -1,0 +1,90 @@
+{
+  "experiment": "E7",
+  "variant": "opt1",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "frequency_hierarchy_only",
+    "trainable_parameters": 1040,
+    "mixer": "fixed_small",
+    "initial_direct_coefficient": 0.99,
+    "batch_norm_running_stats": "frozen"
+  },
+  "reference_experiments": [
+    "E7",
+    "E1"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.6001982664482665,
+    "29": 0.6002322777322777,
+    "43": 0.6001641414141414
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 33.91820500900212,
+    "29": 33.93501251099224,
+    "43": 33.90360168200277
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA H200",
+    "29": "NVIDIA H200",
+    "43": "NVIDIA H200"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "small-mixer",
+  "recipe_mode": "opt1",
+  "analysis_archive": "E7_opt1_small-mixer_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.6001982285315619,
+    "sample_std": 3.4068174893144e-05
+  },
+  "overall_log_loss": {
+    "mean": 1.1249924434907783,
+    "sample_std": 6.877573544972367e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6178660547949888,
+    "sample_std": 0.00012778107109636265
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0733456438610922,
+    "sample_std": 0.00010600375416921319
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5649158249158249,
+    "sample_std": 0.00021026929287537718
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2281817057812017,
+    "sample_std": 0.00012401008334155368
+  },
+  "comparison": {
+    "mean_hierarchy_coefficient_fp16": 0.009765625,
+    "direct_unseen_accuracy": 0.5665656565656566,
+    "model_minus_direct_unseen_pp": -0.1649831649831679,
+    "direct_macro_accuracy": 0.6007407407407408,
+    "model_minus_direct_macro_pp": -0.05425122091788914,
+    "direct_log_loss": 1.1252768696412365,
+    "full_macro_accuracy": null,
+    "model_minus_full_macro_pp": null,
+    "full_unseen_accuracy": null,
+    "model_minus_full_unseen_pp": null,
+    "full_log_loss": null,
+    "model_minus_full_log_loss": null
+  }
+}

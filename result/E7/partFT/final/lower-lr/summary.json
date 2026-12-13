@@ -1,0 +1,85 @@
+{
+  "experiment": "E7",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "frequency_hierarchy_only",
+    "trainable_parameters": 1040,
+    "mixer": "frozen_from_ntu",
+    "batch_norm_running_stats": "frozen"
+  },
+  "reference_experiments": [
+    "E7",
+    "E1"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5980750068250068,
+    "29": 0.5979742242242242,
+    "43": 0.5980074392574393
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 31.720294609112898,
+    "29": 31.936141792015405,
+    "43": 32.44019556004787
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "lower-lr",
+  "recipe_mode": "final",
+  "analysis_archive": "E7_partFT_final_lower-lr_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5980188901022234,
+    "sample_std": 5.135780894693564e-05
+  },
+  "overall_log_loss": {
+    "mean": 1.1253446054902358,
+    "sample_std": 6.498629890569076e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6165007092925875,
+    "sample_std": 0.00012710158981938473
+  },
+  "known_devices_log_loss": {
+    "mean": 1.073370276382909,
+    "sample_std": 9.569091934891327e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5611111111111111,
+    "sample_std": 0.0001749546270271925
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2291882650602286,
+    "sample_std": 0.0002443196467575575
+  },
+  "comparison": {
+    "direct_macro_accuracy": 0.600706956956957,
+    "partFT_minus_direct_macro_pp": -0.26880668547335507,
+    "direct_log_loss": 1.125277749161149,
+    "full_macro_accuracy": 0.5965262990262991,
+    "partFT_minus_full_macro_pp": 0.14925910759243655,
+    "full_unseen_accuracy": 0.5625252525252525,
+    "partFT_minus_full_unseen_pp": -0.14141414141414232,
+    "full_log_loss": 1.1254067862191235,
+    "partFT_minus_full_log_loss": -6.21807288876397e-05
+  }
+}
