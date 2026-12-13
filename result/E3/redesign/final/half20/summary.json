@@ -1,0 +1,86 @@
+{
+  "experiment": "E3",
+  "variant": "redesign",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "half_gates_only",
+    "trainable_parameters": 3,
+    "batch_norm_running_stats": "frozen",
+    "gate_mode": "half_only",
+    "groups": {
+      "gates": {
+        "parameters": 3,
+        "lr_scale": 1.0,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06
+      }
+    }
+  },
+  "reference_experiments": [
+    "E0",
+    "E2",
+    "E4"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.6025608563108563,
+    "29": 0.6023926198926199,
+    "43": 0.6026622076622077
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 93.64180108500295,
+    "29": 92.82503423007438,
+    "43": 93.67898256302578
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "half20",
+  "recipe_mode": "final",
+  "analysis_archive": "E3_redesign_final_half20_analysis.zip",
+  "matching_e4_opt3_recipe": "half20",
+  "recipe_settings": {
+    "batch_size": 128,
+    "peak_lr": 3e-05,
+    "end_lr": 3e-06,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "epochs": 20,
+    "gate_mode": "half_only"
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.6025385612885613,
+    "sample_std": 0.00013616971907209948
+  },
+  "overall_log_loss": {
+    "mean": 1.1197017084283598,
+    "sample_std": 5.2972580455803107e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.61869558529457,
+    "sample_std": 0.00020426174729060807
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0715270748291563,
+    "sample_std": 5.678559433281551e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5702693602693603,
+    "sample_std": 0.00015429547794461784
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2159536531346469,
+    "sample_std": 4.541059206900991e-05
+  }
+}

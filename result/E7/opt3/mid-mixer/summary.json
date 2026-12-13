@@ -1,0 +1,96 @@
+{
+  "experiment": "E7",
+  "variant": "opt3",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "frequency_hierarchy_only",
+    "trainable_parameters": 1040,
+    "lane_mode": "all",
+    "loss_weighting": "uniform",
+    "mixer": "fixed_mid",
+    "control_key": "fixed_mid",
+    "initial_direct_coefficient": 0.995,
+    "batch_norm_running_stats": "frozen"
+  },
+  "reference_experiments": [
+    "E7",
+    "E1"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.6010766448266448,
+    "29": 0.6008408408408409,
+    "43": 0.600975520975521
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 24.35284385405248,
+    "29": 19.663412427005824,
+    "43": 19.11882826508372
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "mid-mixer",
+  "recipe_mode": "opt3",
+  "analysis_archive": "E7_opt3_mid-mixer_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 5e-05,
+    "end_lr": 5e-06,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "hierarchy_fraction": 0.005,
+    "loss_weighting": "uniform",
+    "lane_mode": "all"
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.6009643355476689,
+    "sample_std": 0.00011829926152529145
+  },
+  "overall_log_loss": {
+    "mean": 1.124382601407504,
+    "sample_std": 2.097769001557404e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6184591259464356,
+    "sample_std": 8.755141523222092e-05
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0735187148877527,
+    "sample_std": 3.681300872949709e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.566026936026936,
+    "sample_std": 0.0003824180704242438
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.226007619120704,
+    "sample_std": 5.290146710084802e-05
+  },
+  "comparison": {
+    "mean_hierarchy_coefficient_fp16": 0.0048828125,
+    "direct_unseen_accuracy": 0.5665656565656566,
+    "model_minus_direct_unseen_pp": -0.05387205387206162,
+    "direct_macro_accuracy": 0.600706956956957,
+    "model_minus_direct_macro_pp": 0.025737859071195412,
+    "direct_log_loss": 1.125277749161149,
+    "full_macro_accuracy": null,
+    "model_minus_full_macro_pp": null,
+    "full_unseen_accuracy": null,
+    "model_minus_full_unseen_pp": null,
+    "full_log_loss": null,
+    "model_minus_full_log_loss": null
+  }
+}

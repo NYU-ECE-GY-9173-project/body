@@ -12,18 +12,24 @@ Upload the notebooks you want to run to `/home/hw3961/DCASE2025_TASK1/`. Open a 
 |---|---|
 | [E0](E0_reproduce_NTU.ipynb) | Score the released NTU checkpoint |
 | [E1](E1_finetune_NTU_recipe.ipynb) | Fine-tune the original NTU architecture |
-| [E2 opt2](E2_three_window_input_opt2.ipynb) · [E2 opt1](backup/E2_three_window_input_opt1.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) | Tune 126 stem weights with a smaller learning rate, fewer epochs or no MixStyle |
-| [E3 partFT](E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) | Compare tuning the replacement ConvT lanes and gates with full-network fine-tuning |
-| [E4 opt2](E4_three_windows_and_hierarchy_opt2.ipynb) · [E4 opt1](backup/E4_three_windows_and_hierarchy_opt1.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) | Tune stem and gate learning rates independently and test the residual paths |
+| [E2 opt4](E2_three_window_input_opt4.ipynb) · [E2 opt3](backup/E2_three_window_input_opt3.ipynb) · [E2 opt2](backup/E2_three_window_input_opt2.ipynb) · [E2 opt1](backup/E2_three_window_input_opt1.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) | Compare duration and learning rate with tied opposite-sign input kernels |
+| [E3 opt4](E3_convt_hierarchy_opt4.ipynb) · [E3 redesign](backup/E3_convt_hierarchy_redesign.ipynb) · [E3 partFT](backup/E3_convt_hierarchy_partFT.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) | Test shorter and lower-rate training of three or nine residual gates on the original input |
+| [E4 opt4](E4_three_windows_and_hierarchy_opt4.ipynb) · [E4 opt3](backup/E4_three_windows_and_hierarchy_opt3.ipynb) · [E4 opt2](backup/E4_three_windows_and_hierarchy_opt2.ipynb) · [E4 opt1](backup/E4_three_windows_and_hierarchy_opt1.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) | Combine the tied input kernels and gates, then isolate each contribution at inference |
 | [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) | Combine the three-window stem with the ConvT hierarchy and compare training scopes |
 | [E5](E5_hierarchy_mean_only_recipe.ipynb) | Use E4 with a mean-only head |
 | [E6](E6_hierarchy_gru32_recipe.ipynb) | Use E4 with a 32-unit GRU |
-| [E7 opt2](E7_frequency_hierarchy_opt2.ipynb) · [E7 opt1](backup/E7_frequency_hierarchy_opt1.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) | Compare two hierarchy weights and learning rates with a standalone direct mean |
+| [E7 opt3](E7_frequency_hierarchy_opt3.ipynb) · [E7 opt2](backup/E7_frequency_hierarchy_opt2.ipynb) · [E7 opt1](backup/E7_frequency_hierarchy_opt1.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) | Test the mixer, training-device loss weights and full-resolution frequency path |
 | [E8 opt2](E8_three_windows_mean_only_opt2.ipynb) · [E8 opt1](backup/E8_three_windows_mean_only_opt1.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) | Match E2’s stem-only recipes with a mean-only readout |
 
 The standard single-run recipe uses 20 epochs on the official 25% training split for seeds 17, 29, and 43. To run the first seed, set `SEEDS = (17,)` in the notebook. Add the other seeds later to reuse the finished seed and train the rest. After an interruption, rerun from the top to continue from the last saved epoch.
 
-**Opt2 runs.** Upload the `_opt2.ipynb` file for E2, E4, E7 or E8 and select **Run All**. The default `opt2` mode scores each distinct initialization and trains three recipes with seeds 17, 29 and 43. E4 additionally tests two gate ablations. E7 exports and benchmarks a standalone frozen direct mean and checks it against the paired bypass for every fit. [Opt2 recipes and controls](plan.md#opt2-recipes)
+**Opt4 runs.** Upload the active `_opt4.ipynb` files for E2, E3 and E4. Select **Run All** on each notebook. Default `opt4` mode runs three recipes sequentially for seeds 17, 29 and 43. Each notebook is self-contained and reuses the data and feature caches. `pilot` uses a training-location holdout with seed 17. E3 goes directly from the original redesign to opt4. [Recipes and matched comparisons](plan.md#opt4-recipes)
+
+**Earlier E3 redesign.** From `backup/`, upload `E3_convt_hierarchy_redesign.ipynb` and select **Run All**. Default `final` mode runs `all10`, `half10` and `half20` sequentially with seeds 17, 29 and 43. It scores the untrained gates, evaluates the nine FP16 exports and checks two gate configurations per export. [Matched E4 comparison](plan.md#e3-redesign-with-a-single-input-window)
+
+**Opt3 runs.** For E2 and E4 use the archived `_opt3.ipynb` files in `backup/`. For E7 use the active `_opt3.ipynb` file and use **Run All**. The default `opt3` mode scores initial controls, then runs three recipes sequentially for seeds 17, 29 and 43. Use `pilot` at `# TOD: CHOOSING` to screen them on held-out training locations with seed 17. The notebooks can run independently and reuse the existing feature cache. [Opt3 training settings](plan.md#opt3-recipes)
+
+**Opt2 runs.** The E2, E4 and E7 opt2 notebooks are archived in `backup/`. E8 still uses opt2. Upload the `_opt2.ipynb` file for E2, E4, E7 or E8 and select **Run All**. The default `opt2` mode scores each distinct initialization and trains three recipes with seeds 17, 29 and 43. E4 additionally tests two gate ablations. E7 exports and benchmarks a standalone frozen direct mean and checks it against the paired bypass for every fit. [Opt2 recipes and controls](plan.md#opt2-recipes)
 
 **Opt1 runs.** The E2, E4, E7 and E8 `_opt1.ipynb` files are in `backup/`. Each opt1 notebook defaults to the three recipes below. [Recipe settings and training scopes](plan.md#opt1-recipes)
 
@@ -38,7 +44,7 @@ E1–E8 accept batches of training recipes. Find `# TOD: CHOOSING` in Section 1 
 
 The E2–E4, E7 and E8 partFT notebooks default to sequential `final` mode with `reference20`, `lower-lr`, and `cosine40` for seeds 17, 29, and 43.
 
-E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. Use the chosen initial gate weight in E3–E7. The original hierarchy uses a full-resolution weight of 0.97. E4 redesign keeps the main path at 1 and initializes the three residual gates to zero.
+E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the chosen Hann-energy scaling in E2, E4, E5, E6, and E8. The original hierarchy uses a full-resolution weight of 0.97. The E3 and E4 redesigns keep each main path at 1 and initialize its three residual gates to zero.
 
 | Files | Path |
 |---|---|
@@ -47,6 +53,12 @@ E2 and E3 also offer a three-epoch pilot on held-out training locations. Use the
 | Split lists, metadata, and NTU checkpoint | `/home/hw3961/DCASE2025_TASK1/data/dcase2025_assets/` |
 | Extracted official split WAVs | `/scratch/hw3961/DCASE2025_TASK1/TAU-urban-acoustic-scenes-2022-mobile-development/audio/` |
 | Temporary features, packages, and resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/` |
+| E2, E3 and E4 opt4 results | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/opt4/` |
+| Opt4 resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/checkpoints/<experiment>/opt4/` |
+| Earlier E3 redesign results | `/home/hw3961/DCASE2025_TASK1/result/E3/redesign/final/` |
+| Earlier E3 redesign resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/checkpoints/E3/redesign/final/` |
+| E2, E4 and E7 opt3 results | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/opt3/` |
+| Opt3 resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/checkpoints/<experiment>/opt3/` |
 | E2, E4, E7 and E8 opt2 results | `/home/hw3961/DCASE2025_TASK1/result/<experiment>/opt2/` |
 | Opt2 resume checkpoints | `/scratch/hw3961/DCASE2025_TASK1/checkpoints/<experiment>/opt2/` |
 | E2 opt1 default results | `/home/hw3961/DCASE2025_TASK1/result/E2/opt1/` |
@@ -67,6 +79,12 @@ Share the analysis ZIPs for completed experiments. They include predictions, sco
 The [E4 redesign comparison](result_analysis.md#e4-redesign-results) covers the three full-model recipes, learned residual gates, measured complexity and the resumed H200/L40S run. [Recipe scores](result/E4/redesign/final/recipe_comparison.csv)
 
 E7 opt1 keeps the paired `direct_mean.csv` predictions in each analysis ZIP. Its comparison CSV includes the mean FP16 hierarchy coefficient and accuracy changes against the direct mean. E8 opt1 records learning rates by parameter group in `training_history.csv`.
+
+For opt4, download `result/E2/opt4/`, `result/E3/opt4/` and `result/E4/opt4/`. Each folder contains `recipe_comparison.csv`, the timing files, three recipe analysis ZIPs and `<experiment>_opt4_diagnostics.zip`. Keep the per-seed FP16 models for weight checks. E4 adds a `stem_off` control alongside `gates_off` and `half_only`. For these variants, mode-specific runs use subfolders under `opt4/`. Earlier results remain separate.
+
+For E3 redesign, download `result/E3/redesign/final/`. For a smaller transfer, include `E3_redesign_final_diagnostics.zip`, the three recipe analysis ZIPs, `recipe_comparison.csv` and the timing files. The diagnostics compare each gates-off prediction file with zero update and check the half-only recipes against normal inference.
+
+For opt3, download the entire `result/<experiment>/opt3/` folder, including the FP16 exports for weight checks. For a smaller transfer, send the three recipe analysis ZIPs, `<experiment>_opt3_diagnostics.zip`, `recipe_comparison.csv` and the timing files. Pilot results use `opt3/pilots/`. Older modes selected inside an opt3 notebook write to `opt3/<mode>/`, leaving previous batches untouched.
 
 For opt2, download the entire `result/<experiment>/opt2/` folder. A smaller transfer includes the three recipe ZIPs, `<experiment>_opt2_diagnostics.zip`, `recipe_comparison.csv` and timing files. The diagnostics archive includes `diagnostics/comparison.csv`, zero-update predictions and any additional checks. `E7_opt2_diagnostics.zip` also contains the standalone FP16 direct-mean model, profile, latency and predictions. Include the FP16 exports for weight analysis. Selecting an older mode inside an opt2 notebook saves under `opt2/<mode>/` with `pilots/` for the holdout.
 
