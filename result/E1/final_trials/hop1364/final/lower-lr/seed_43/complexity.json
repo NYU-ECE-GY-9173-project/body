@@ -1,0 +1,17 @@
+{
+  "parameters": 58171,
+  "parameter_bytes_fp16": 116342,
+  "model_macs_per_clip": 10902300,
+  "parameter_limit_bytes": 128000,
+  "model_mac_limit": 30000000,
+  "passes_parameter_cap": true,
+  "passes_model_mac_cap": true,
+  "profiler": "DCASE torchinfo convention, batch size 1 at [1, 1, 256, 33]",
+  "torchinfo_version": "1.8.0",
+  "handcrafted_front_end": {
+    "fft_length": 8192,
+    "fft_frames_per_clip": 33,
+    "dense_mel_projection_macs_per_clip": 34611456,
+    "sparse_mel_projection_macs_upper_bound": 270402
+  }
+}

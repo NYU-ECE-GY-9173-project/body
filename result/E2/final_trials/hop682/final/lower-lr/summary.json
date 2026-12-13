@@ -1,0 +1,67 @@
+{
+  "experiment": "E2",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "reference_experiments": [
+    "E1"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5946910546910547,
+    "29": 0.5998448448448449,
+    "43": 0.5945321457821457
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 289.00058280001394,
+    "29": 288.5500329999777,
+    "43": 288.2437224000314
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA GeForce RTX 5080",
+    "29": "NVIDIA GeForce RTX 5080",
+    "43": "NVIDIA GeForce RTX 5080"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "lower-lr",
+  "recipe_mode": "final",
+  "analysis_archive": "E2_final_lower-lr_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 0.0001,
+    "end_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5963560151060151,
+    "sample_std": 0.003022459713584297
+  },
+  "overall_log_loss": {
+    "mean": 1.1138015451302299,
+    "sample_std": 0.014725169193629071
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6148813857697106,
+    "sample_std": 0.0008981012632748654
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0609037394243876,
+    "sample_std": 0.012965947781369544
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5593602693602694,
+    "sample_std": 0.009091657283090953
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2194902922879625,
+    "sample_std": 0.020840157353367184
+  }
+}
