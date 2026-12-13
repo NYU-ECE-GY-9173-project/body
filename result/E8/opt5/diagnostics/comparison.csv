@@ -1,0 +1,5 @@
+experiment,recipe,seed,condition,macro_accuracy,unseen_device_accuracy,log_loss,delta_vs_zero_update_pp,delta_vs_normal_pp,matched_control,predictions
+E8,,,zero_update,0.600706956956957,0.5665656565656566,1.125277749161149,0.0,,E2/opt5/contrast-mix20,diagnostics/zero_update/predictions.csv
+E8,contrast-mix20,17,normal,0.6019230594230595,0.5694949494949495,1.1229847584505495,0.12161024661024866,0.0,E2/opt5/contrast-mix20,contrast-mix20/seed_17/predictions.csv
+E8,contrast-mix20,29,normal,0.6019228319228319,0.5693939393939393,1.1229332381589556,0.12158749658749413,0.0,E2/opt5/contrast-mix20,contrast-mix20/seed_29/predictions.csv
+E8,contrast-mix20,43,normal,0.6019902857402858,0.5696969696969697,1.1229571720082616,0.12833287833288187,0.0,E2/opt5/contrast-mix20,contrast-mix20/seed_43/predictions.csv
