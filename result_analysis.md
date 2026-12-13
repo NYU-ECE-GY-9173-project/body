@@ -4,7 +4,11 @@
 
 **Model choice.** E4 combines both proposed changes and has the highest observed mean. [E2 opt4 `contrast-low10`](#opt4-results) scored **60.390%** with 9,330 fewer FP16 bytes, 2,001,216 fewer MACs and roughly one-third lower measured latency than E4. The strongest single-window hierarchy remained [E3 opt4 `half-low10`](#opt4-results) at **60.364%**. [Final recipe design](plan.md#opt5-recipes) · [Gate and input tests](#opt5-input-and-gate-ablations) · [Inference cost](#opt5-cost-and-runtime)
 
-The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. E4 denotes the original softmax hierarchy unless labeled [E4 redesign](#e4-redesign-results) or E4 opt1 through opt5.
+**[Does the redesigned ConvT make the GRU redundant?](#opt5-gru-ablation)** The evidence favors keeping recurrence. Removing the GRU and mixer reduced accuracy in all three matched E4–E5 pairs. E5 lost **0.203 pp** overall and **0.269 pp** on unseen devices. With the same redesign, E6’s adapted GRU-32 saved **17.4%** of E4’s parameter storage with a smaller **0.061 pp** overall loss.
+
+**[Opt4 and opt5 complexity audit](#opt4-and-opt5-complexity-audit).** All 66 FP16 exports fit both Task 1 model limits. E4 used 98.38% of the parameter allowance and 46.56% of the model MAC allowance. The [preprocessing measurements](#why-the-model-mac-count-starts-at-the-spectrogram) show the additional cost of using three windows.
+
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. E4 denotes the original softmax hierarchy unless labeled [E4 redesign](#e4-redesign-results) or E4 opt1 through opt5. E5 and E6 use the original hierarchy in the earlier runs and the redesigned one in opt5.
 
 ## Evaluation setup
 
@@ -69,7 +73,7 @@ The E0–E8 results cover the released NTU checkpoint and the matched architectu
 
 - **Model scope.** Count parameter storage as tensor elements times bytes per element. Use `torchinfo==1.8.0` on one feature tensor and add the four-term fusion costs, 1,105,920 MACs in E3–E6 and 1,792 in E7. Record the pooling work and resize traffic separately. E3–E6 perform about 0.50 million average-pool scalar operations and up to 1.11 million max-pool comparisons per clip.
 - **Readout savings.** Compared with E4, E5 removes 15,745 parameters, saves **31,490 FP16 bytes (25.7%)**, and saves **440,832 model MACs per clip (3.3%)**. E4, E5 and E6 have 5,526, 37,016 and 27,414 bytes of storage headroom, respectively.
-- **Waveform frontend.** The dense mel projections do 34,611,456 MACs for one window and 103,834,368 for three windows, plus FFT work. This cost is tracked separately from network MACs and included in measured waveform-to-logits latency. Sparse mel projection is a possible implementation improvement. The reported cost and latency establish performance on the experimental GPU.
+- **Waveform frontend.** The dense mel projections do 34,611,456 MACs for one window and 103,834,368 for three windows, plus FFT work. We report this cost separately from network MACs and include preprocessing in measured waveform-to-logits latency. See [how the official checker handles log-mel features](#why-the-model-mac-count-starts-at-the-spectrogram).
 
 | Experiment | Train (s/seed) | Test pass (s) | Single median (ms) | Single p95 (ms) | Frontend median (ms) | Network median (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -1472,7 +1476,7 @@ The three fresh batches used one L40S, four CPU cores and cached features. Secti
 
 ## Opt5 results
 
-**Only E4 improved its own best mean.** E4 led with `contrast-soft-mix20`, up **0.058 pp** over its best opt4 recipe. E2 and E3 were 0.009 and 0.002 pp below their opt4 bests. All three E4 recipes exceeded E0 on average. The highest single-seed result, 60.408% from `contrast-small-soft10`, came from a different recipe than the highest three-seed mean.
+**Among E2–E4, only E4 improved its own best mean.** E4 led with `contrast-soft-mix20`, up **0.058 pp** over its best opt4 recipe. E2 and E3 were 0.009 and 0.002 pp below their opt4 bests. All three E4 recipes exceeded E0 on average. The highest single-seed result, 60.408% from `contrast-small-soft10`, came from a different recipe than the highest three-seed mean. The [subsequent readout comparison](#opt5-gru-ablation) adds E5, E6 and E8.
 
 **Initialization.** Each of the 27 fits started independently from NTU’s `task1_1.ckpt`. The three opt5 batch records say `fresh: true` and carry the same checkpoint hash as [E0](result/E0/run_info.json). Opt4 supplied the reference scores and informed the [recipe choices](plan.md#opt5-recipes). E2 trained 63 weights that act with opposite signs on the two extra windows. E3 trained three half-resolution gates. E4 trained both groups, 66 scalars altogether. All three initial models reproduced E0’s predicted labels on all 29,680 clips.
 
@@ -1545,9 +1549,133 @@ All nine E3 gates-off checks reproduced their zero-update predictions. Half-only
 
 *Table 95. One L40S, four allocated CPU cores and cached training features. The totals include zero-update evaluation, latency measurements, file operations and packaging. Peak GPU usage was sampled device-wide during training. Model MACs exclude the handcrafted frontend. Measured latency includes the frontend and transfer.*
 
-The complete opt5 round took **61.54 minutes**, including **19.59 minutes** through training and export. All 27 exports passed the 128,000-byte and 30-million-MAC limits. E4 keeps the full graph even with six inactive gates and has only 2,076 bytes of headroom. Its best recipe took 2.177 ms per clip versus 1.465 ms for E2 opt4. Both measurements used L40S GPUs. E0’s earlier H200 timing is a separate hardware reference.
+The E2–E4 opt5 batches took **61.54 minutes**, including **19.59 minutes** through training and export. All 27 exports passed the 128,000-byte and 30-million-MAC limits. E4 keeps the full graph even with six inactive gates and has only 2,076 bytes of headroom. Its best recipe took 2.177 ms per clip versus 1.465 ms for E2 opt4. Both measurements used L40S GPUs. E0’s earlier H200 timing is a separate hardware reference.
 
 **Final report recommendation.** Present E4 opt5 as the highest observed combined result and E2 opt4 as the lower-cost alternative. E4’s 0.008 pp advantage over E2 opt4 is small relative to the paired interval. Use the matched 0.2 MixStyle controls for the architectural comparison. Use E0 to describe the net change from the released NTU checkpoint. Avoid claiming a confirmed improvement on the official evaluation set.
+
+## Opt4 and opt5 complexity audit
+
+**All 66 individual FP16 exports passed both checks.** The audit covers 27 opt4 and 39 opt5 exports, including the 12 readout follow-ups. The parameter counts and layer MACs reconstructed from the saved tensors and network shapes agreed with every `complexity.json`. The [Task 1 limits][limits] are **128,000 parameter bytes** and **30,000,000 model MACs per one-second clip**. Each reported three-seed mean averages independent scores. Inference uses one model per clip.
+
+| Model | Parameters | FP16 bytes | Bytes left | Profiler MACs | Residual MACs | Total model MACs | MACs left |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| E2 | 58,297 | 116,594 | 11,406 | 11,966,748 | 0 | 11,966,748 | 18,033,252 |
+| E3 redesign | 62,836 | 125,672 | 2,328 | 12,074,076 | 829,440 | 12,903,516 | 17,096,484 |
+| E4 redesign | 62,962 | 125,924 | 2,076 | 13,138,524 | 829,440 | 13,967,964 | 16,032,036 |
+| [E5 redesign](result/E5/opt5/contrast-soft-mix20/seed_17/complexity.json) | 47,217 | 94,434 | 33,566 | 12,697,692 | 829,440 | 13,527,132 | 16,472,868 |
+| [E6 redesign](result/E6/opt5/contrast-soft-mix20-gru32/seed_17/complexity.json) | 52,018 | 104,036 | 23,964 | 12,832,092 | 829,440 | 13,661,532 | 16,338,468 |
+| [E8](result/E8/opt5/contrast-mix20/seed_17/complexity.json) | 42,552 | 85,104 | 42,896 | 11,525,916 | 0 | 11,525,916 | 18,474,084 |
+
+*Table 96. E2, E3 and E4 each have 18 exports. E5 and E8 have three each. Both E6 recipes share one inference graph across six exports. Representative seed 17 profiles for opt4 and opt5 are linked for [E2 opt4](result/E2/opt4/contrast-low10/seed_17/complexity.json), [E2 opt5](result/E2/opt5/contrast-low5/seed_17/complexity.json), [E3 opt4](result/E3/opt4/half-low10/seed_17/complexity.json), [E3 opt5](result/E3/opt5/half-soft10/seed_17/complexity.json), [E4 opt4](result/E4/opt4/contrast-all-low10/seed_17/complexity.json) and [E4 opt5](result/E4/opt5/contrast-soft-mix20/seed_17/complexity.json).*
+
+**Parameter storage.** The [official helper][model-size] sums the bytes of every model parameter, including frozen weights and zero-valued gates. At two bytes per FP16 parameter, E4 uses `62,962 × 2 = 125,924` bytes. Its [saved checkpoint](result/E4/opt5/contrast-soft-mix20/seed_17/model_fp16.pt) occupies 193,073 bytes because it also stores buffers such as BatchNorm running statistics and file metadata. Those bytes fall outside the parameter limit. Every model in Table 96 would exceed the limit in FP32.
+
+**Residual fusion.** The redesigned ConvTs retain the main path with coefficient one. Each output element adds three weighted residuals, including paths with zero gates. Across the three blocks this adds `3 × (24 × 256 × 33 + 2 × 72 × 64 × 8) = 829,440` MACs to the profiler count. The profiles record pooling arithmetic, comparisons and resizing separately.
+
+### Why the model MAC count starts at the spectrogram
+
+The [Task 1 rules][limits] leave room for conventional feature calculations such as the FFT. The [organizers’ inference example][feature-loader] computes log-mel features in `load_inputs`. The [complexity checker][inference-check] takes the prepared tensor’s shape and profiles the network returned by `get_model_for_device`. A pretrained network used to extract features at inference would count toward both limits.
+
+Our [three-window frontend](E4_three_windows_and_hierarchy_opt5.ipynb) uses fixed Hann windows, an STFT, a fixed mel filter bank and a logarithm. E2, E4, E5, E6 and E8 stack the maps into **one** `[1, 3, 256, 33]` tensor. E3 uses `[1, 1, 256, 33]`. The first learned convolution mixes all input channels in one forward pass. Its two extra channels add **126 weights and 1,064,448 model MACs** in every three-window model. Both costs are included in Table 96.
+
+**Preprocessing still costs time.** Each dense projection uses `33 frames × 4,097 FFT bins × 256 mel bands = 34,611,456` MACs. Three windows require **103,834,368 projection MACs** plus 99 FFTs and other signal processing. The projection alone exceeds 30 million MACs even for one window. The model limit therefore cannot be used as an estimate of total waveform-to-logits work.
+
+| Model | Windows | FFTs per clip | Dense mel MACs per clip | Frontend (ms) | Waveform to logits (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt4/contrast-low10/seed_17/timing.json) | 3 | 99 | 103,834,368 | 0.331 | 1.451 |
+| [E3 redesign](result/E3/opt4/half-low10/seed_17/timing.json) | 1 | 33 | 34,611,456 | 0.167 | 1.970 |
+| [E4 redesign](result/E4/opt5/contrast-soft-mix20/seed_17/timing.json) | 3 | 99 | 103,834,368 | 0.336 | 2.170 |
+
+*Table 97. Each L40S time averages the 18 per-export medians across opt4 and opt5. Each export used 30 warm-up clips and 200 timed clips at batch size one. The links show example timing records. Waveform-to-logits time includes transfer and feature calculation.*
+
+With the same residual hierarchy, E4 spent **0.169 ms more per clip** on preprocessing than E3. These offline checks establish the model counts under the published profiling procedure. We did not run a packaged submission through the official evaluator or benchmark the full pipeline on an embedded device.
+
+## Opt5 GRU ablation
+
+**The redesigned ConvT did not make the GRU redundant in these runs.** Swapping the GRU-64 and its learned mixer for the direct mean reduced accuracy in every seed. With redesigned ConvT, E5 lost **0.203 percentage points (pp)** overall and **0.269 pp** on unseen devices relative to E4. The corresponding losses with NTU’s ConvTs were 0.164 and 0.212 pp. The paired intervals below show a cost to removal in the redesigned model, with no clear evidence that the size of that cost depends on the ConvT design.
+
+### Matched models and scores
+
+For this comparison, all six configurations used three windows, tied short and medium kernels, ten epochs and Freq-MixStyle probability 0.2. E2 and E8 used `contrast-mix20`. E4, E5 and frozen E6 used `contrast-soft-mix20`. Adapted E6 used `contrast-soft-mix20-gru32`. Every fit started independently from NTU’s checkpoint. All froze the classifier and BatchNorm statistics. The redesigned models trained the same three half-resolution gates. [Training details](plan.md#opt5-readout-comparisons)
+
+| Model and readout | Seed 17 / 29 / 43 (%) | Macro ± SD (%) | Seen (%) | Unseen (%) | Log loss ↓ |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [E2 · NTU, GRU-64](result/E2/opt5/contrast-mix20/summary.json) | 60.371 / 60.364 / 60.340 | 60.358 ± 0.016 | 61.957 | 57.165 | **1.11229** |
+| [E8 · NTU, direct mean](result/E8/opt5/contrast-mix20/summary.json) | 60.192 / 60.192 / 60.199 | 60.195 ± 0.004 | 61.818 | 56.953 | 1.12296 |
+| [E4 · Redesigned, GRU-64](result/E4/opt5/contrast-soft-mix20/summary.json) | 60.398 / 60.391 / 60.404 | **60.398 ± 0.007** | **61.967** | **57.263** | 1.11279 |
+| [E5 · Redesigned, direct mean](result/E5/opt5/contrast-soft-mix20/summary.json) | 60.229 / 60.192 / 60.162 | 60.195 ± 0.034 | 61.798 | 56.993 | 1.12353 |
+| [E6 · Redesigned, frozen GRU-32](result/E6/opt5/contrast-soft-mix20/summary.json) | 60.330 / 60.324 / 60.293 | 60.316 ± 0.020 | 61.903 | 57.145 | 1.11339 |
+| [E6 · Redesigned, adapted GRU-32](result/E6/opt5/contrast-soft-mix20-gru32/summary.json) | 60.337 / 60.350 / 60.324 | 60.337 ± 0.013 | 61.934 | 57.148 | 1.11336 |
+
+*Table 98. Development-test macro accuracy on 29,680 clips. E2’s matched control uses the same augmentation probability as E8. The higher-scoring E2 opt4 recipe used a different probability. Differences below use unrounded scores.*
+
+![Mean accuracy changes from GRU-64 for the direct mean and the two GRU-32 variants, overall and on unseen devices.](figures/opt5-gru-ablation.png)
+
+### Does the hierarchy compensate for removing the GRU?
+
+| First model minus second | Δ overall (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| E5 − E4 · Remove GRU and mixer with redesign | **−0.203 [−0.356, −0.041]** | **−0.269 [−0.539, −0.007]** | +0.01075 [+0.00689, +0.01477] |
+| E8 − E2 · Remove GRU and mixer with NTU ConvT | −0.164 [−0.327, +0.005] | −0.212 [−0.489, +0.055] | +0.01067 [+0.00678, +0.01474] |
+| **(E5 − E4) − (E8 − E2)** · Change in removal effect | **−0.039 [−0.102, +0.021]** | **−0.057 [−0.156, +0.040]** | +0.00007 [−0.00006, +0.00021] |
+| E5 − E8 · Redesign with direct mean | +0.000 [−0.040, +0.039] | +0.040 [−0.029, +0.112] | +0.00057 [−0.00009, +0.00124] |
+| E4 − E2 · Redesign with GRU-64 | +0.039 [−0.012, +0.092] | +0.098 [+0.011, +0.190] | +0.00050 [−0.00028, +0.00128] |
+
+*Table 99. Each interval uses the same 10,000 [paired recording-location resamples](#evaluation-setup). The interaction was calculated within each draw. A positive accuracy interaction would favor removing the GRU with the redesign. These exploratory intervals condition on the fitted seeds and do not account for earlier recipe selection on this split.*
+
+**The direct test is the interaction.** Its interval includes zero. The different intervals for E5 − E4 and E8 − E2 alone cannot establish that the redesign changes the value of recurrence. The comparison also removes the mixer and allows the stem and gates to adapt to each readout. It measures the effect of the complete readout choice under matched fine-tuning. It cannot separate the GRU’s contribution from the mixer’s.
+
+**Where E5 lost accuracy.** Relative to E4, E5 fell by 0.168, 0.199 and 0.242 pp across the three seeds. On average it corrected 187 previously wrong predictions and lost about 247 previously correct ones per seed. Accuracy fell on S4 (−0.192 pp), S5 (−0.394 pp) and S6 (−0.222 pp). Shopping mall (−1.122 pp), metro station (−0.909 pp) and bus (−0.718 pp) had the largest scene losses. Tram improved by 0.507 pp.
+
+**Why E5 and E8 both display 60.195%.** Their unrounded means differ by only **0.000042 pp**. They disagreed on 82, 89 and 77 labels across the three seeds. Across all three passes, E5 corrected 85 E8 errors and lost 85 correct E8 predictions. The tiny macro difference comes from unequal scene counts. E5’s 0.040 pp unseen-device advantage is uncertain.
+
+### How much recurrence is worth keeping?
+
+| Comparison | Δ overall (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| Frozen E6 − E4 | −0.082 [−0.185, +0.021] | −0.118 [−0.292, +0.048] | +0.00061 [−0.00113, +0.00238] |
+| Adapted E6 − E4 | −0.061 [−0.159, +0.039] | −0.114 [−0.286, +0.044] | +0.00057 [−0.00110, +0.00228] |
+| Adapted E6 − frozen E6 | +0.021 [−0.008, +0.050] | +0.003 [−0.067, +0.072] | −0.00003 [−0.00020, +0.00013] |
+| Frozen E6 − E5 | +0.121 [−0.030, +0.265] | +0.152 [−0.108, +0.406] | −0.01014 [−0.01387, −0.00649] |
+| Adapted E6 − E5 | +0.142 [−0.018, +0.293] | +0.155 [−0.123, +0.427] | −0.01017 [−0.01397, −0.00646] |
+
+*Table 100. Both E6 runs copied 32 units from each NTU GRU gate. The frozen recipe updated 66 scalars. The adapted recipe additionally trained all 4,800 GRU weights and biases at a peak rate of 1e-5. The mixer stayed frozen in both.* [Frozen settings](result/E6/opt5/contrast-soft-mix20/run_info.json) · [Adapted settings](result/E6/opt5/contrast-soft-mix20-gru32/run_info.json)
+
+**The project’s 0.30 pp tolerance.** E5’s mean loss was within the [planned tolerance](plan.md#opt5-readout-comparisons), but its interval allows a loss of 0.356 pp. For both E6 recipes the entire overall interval lies within ±0.30 pp. Adapting the smaller GRU improved the observed mean in all three seeds, although the interval for adaptation includes zero. Both GRU-32 recipes improved log loss over E5. These results support reducing the GRU before removing it when storage is limited.
+
+### Initialization and inference checks
+
+| Configuration | Before training (%) | Normal (%) | Gates off (%) | Extra stem slices off (%) | Δ unseen vs initialization (pp) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [E5](result/E5/opt5/diagnostics/comparison.csv) | 60.071 | 60.195 | 60.183 | 60.100 | +0.337 |
+| [E6 frozen](result/E6/opt5/diagnostics/comparison.csv) | 60.293 | 60.316 | 60.330 | 60.297 | +0.165 |
+| [E6 adapted](result/E6/opt5/diagnostics/comparison.csv) | 60.293 | 60.337 | 60.341 | 60.297 | +0.168 |
+| [E8](result/E8/opt5/diagnostics/comparison.csv) | 60.071 | 60.195 | — | — | +0.296 |
+
+*Table 101. Each zero-update score uses the initialized architecture. Other columns average three seeds. Disabling the three learned gates or two extra input slices reuses each fit’s remaining weights. E8 used NTU’s original ConvTs and recorded only the zero-update and normal conditions.*
+
+Before training, E5 and E8 produced byte-identical prediction files. Their shared direct mean started **0.290 pp below** the E4 zero-update control (60.360%). Each regained 0.124 pp on average. E6 already retained 60.293% before tuning. The benefit of keeping some recurrence was visible at initialization.
+
+For E5, enabling the learned residual gates changed overall accuracy by **+0.011 pp** [−0.040, +0.065] and unseen accuracy by **+0.074 pp** [−0.013, +0.166]. The overall gate effects were −0.015 pp for frozen E6 and −0.004 pp for adapted E6. All three intervals include zero. In E5 the extra stem slices contributed a larger observed +0.095 pp overall, also uncertain. These tests diagnose the fitted models and do not count as independently trained alternatives.
+
+### Storage, inference time and model choice
+
+| Model | FP16 bytes | MMACs/clip | Train s/seed | Frontend ms | Network ms | Total ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt5/contrast-mix20/seed_17/timing.json) | 116,594 | 11.967 | 22.53 | 0.331 | 1.084 | 1.447 | 1.471 |
+| [E8](result/E8/opt5/contrast-mix20/seed_17/timing.json) | 85,104 | 11.526 | 22.46 | 0.315 | 0.919 | 1.262 | 1.288 |
+| [E4](result/E4/opt5/contrast-soft-mix20/seed_17/timing.json) | 125,924 | 13.968 | 59.98 | 0.335 | 1.807 | 2.177 | 2.202 |
+| [E5](result/E5/opt5/contrast-soft-mix20/seed_17/timing.json) | 94,434 | 13.527 | 63.97 | 0.329 | 1.646 | 2.010 | 2.033 |
+| [E6 frozen](result/E6/opt5/contrast-soft-mix20/seed_17/timing.json) | 104,036 | 13.662 | 59.77 | 0.338 | 1.803 | 2.177 | 2.202 |
+| [E6 adapted](result/E6/opt5/contrast-soft-mix20-gru32/seed_17/timing.json) | 104,036 | 13.662 | 60.30 | 0.337 | 1.796 | 2.168 | 2.193 |
+
+*Table 102. Training time sums epoch durations per seed. L40S timings average three batch-one medians or p95s, with 30 warm-ups and 200 timed clips per export. Total time includes transfer and preprocessing. E2 and E4 ran on host gl052, the follow-ups on gl018. Small differences can reflect host or run variation. Links show representative timing records.*
+
+- **Highest mean accuracy.** E4 retained the best observed score. Removing recurrence in E5 saved 31,490 bytes (25.0%), 440,832 model MACs (3.2%) and 0.167 ms per clip (7.7%) at the accuracy cost in Table 99.
+- **Smaller redesigned model.** Adapted E6 saved 21,888 bytes (17.4%) and 306,432 MACs (2.2%) relative to E4. The 0.009 ms timing difference gives little evidence of a useful speedup. If the redesign is optional, matched E2 offered similar accuracy at 1.447 ms while using 12,558 more bytes than E6.
+- **Smallest and fastest of these six configurations.** E8 used 9,330 fewer bytes and 2,001,216 fewer MACs than E5. Its latency was 0.747 ms lower (37.2%) with essentially the same mean accuracy.
+
+The three follow-up batches took **28.57 minutes** in total, including 10.52 minutes for training and export. [E5](result/E5/opt5/training_timing.json) took 9.30 minutes, [E6](result/E6/opt5/training_timing.json) 14.42 minutes for both recipes and [E8](result/E8/opt5/training_timing.json) 4.85 minutes. All reused the training feature cache. The six opt5 batches together took approximately **90.11 minutes** of training, scoring and diagnostics, excluding setup, queue time and idle gaps.
 
 ## Detailed evidence tables
 
@@ -1595,6 +1723,8 @@ The complete opt5 round took **61.54 minutes**, including **19.59 minutes** thro
 | Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
 
 ### Verification and source files
+
+- **Opt5 readout comparisons.** Matched 135 entries in seven ZIPs to the extracted files. Verified the same checkpoint, split and ordered filename hashes as the matched controls, 120 epoch records, group learning-rate endpoints, all 12 FP16 profiles and single-versus-batch predictions. Recomputed all 42 prediction sets against the same 29,680 clips and 146 recording locations, including per-device and per-scene accuracy and log loss. All nine half-only prediction files matched their normal exports byte for byte. Frozen tensors matched the corresponding E2 or E4 control. The E6 frozen GRU matched the gate-wise crop of GRU-64 exactly. Adaptation changed 4,690, 4,694 and 4,690 of its 4,800 FP16 values. [E5 diagnostics](result/E5/opt5/E5_opt5_diagnostics.zip) · [E6 diagnostics](result/E6/opt5/E6_opt5_diagnostics.zip) · [E8 diagnostics](result/E8/opt5/E8_opt5_diagnostics.zip)
 
 - **Opt5.** Verified all 261 entries from 12 ZIPs against their extracted files, 255 epoch records, learning-rate endpoints, 27 FP16 profiles and the stored stem and gate weights. Recomputed overall, scene and device accuracy and log loss for all 75 prediction sets (10 E2, 28 E3, 37 E4). Matched clip identities, devices and recording locations to E0. The nine recipe records share the NTU checkpoint, class order and test split with E0, and the training split with opt4. All 27 expected identical prediction pairs matched byte for byte. [E2 diagnostics](result/E2/opt5/E2_opt5_diagnostics.zip) · [E3 diagnostics](result/E3/opt5/E3_opt5_diagnostics.zip) · [E4 diagnostics](result/E4/opt5/E4_opt5_diagnostics.zip)
 
@@ -1657,6 +1787,10 @@ The complete opt5 round took **61.54 minutes**, including **19.59 minutes** thro
 [splits]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#development-dataset
 [metrics]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#evaluation
 [complexity]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#calculating-parameter-memory-and-macs
+[limits]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information#system-complexity-limitations
+[model-size]: https://github.com/CPJKU/dcase2025_task1_inference/blob/master/complexity.py#L8-L52
+[feature-loader]: https://github.com/CPJKU/dcase2025_task1_inference/blob/master/Schmid_CPJKU_task1/Schmid_CPJKU_task1_1.py#L180-L224
+[inference-check]: https://github.com/CPJKU/dcase2025_task1_inference/blob/master/test_complexity.py#L24-L36
 [task-paper]: https://arxiv.org/abs/2505.01747
 [leaderboard]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information-results
 [tau]: https://zenodo.org/records/6337421

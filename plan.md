@@ -6,7 +6,11 @@ Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-sc
 
 **[Final opt5 results](#opt5-scores).** E4 `contrast-soft-mix20` had the highest mean development-test accuracy at **60.398%**. It led E0 by **0.037 percentage points (pp)** and the previous leader, E2 opt4, by **0.008 pp**. Both paired 95% intervals include zero. E2 opt4 remains the lower-cost choice among the modified models near 60.4%.
 
+**[Does the redesigned ConvT make the GRU redundant?](#opt5-gru-ablation)** The matched opt5 runs still favor the GRU. Removing it and its mixer cost **0.203 pp** with the redesign. Reducing it to 32 units and adapting it cost **0.061 pp** while saving **21,888 FP16 bytes**.
+
 **[Opt4 results](#opt4-scores).** E2 `contrast-low10` led at **60.390%**. Its gain over the released E0 checkpoint was **+0.029 percentage points** using unrounded scores. The paired 95% interval included zero.
+
+**[Opt4 and opt5 complexity check](#opt4-and-opt5-complexity-check).** All 66 individual FP16 exports met both Task 1 model limits. The MAC count starts at the log-mel tensor. Waveform-to-logits latency includes the time to compute it.
 
 **[E3 redesign](#e3-redesign-scores).** Training three half-resolution gates for ten epochs originally scored **60.270%**. All three single-window recipes outscored their matched E4 opt3 runs.
 
@@ -44,7 +48,24 @@ Each row shows the normal FP16 recipe with the highest mean across seeds 17, 29 
 
 ![Opt5 changes in overall and unseen-device macro accuracy versus E0 with paired 95% recording-location intervals.](figures/opt5-paired-accuracy.svg)
 
-All 27 exports passed the size and MAC limits. The three batches took **61.54 minutes** on one L40S, including evaluation and diagnostics. [Nine recipes and paired comparisons](result_analysis.md#opt5-results) · [Training settings](#opt5-recipes)
+The original 27 E2–E4 exports passed the size and MAC limits. The three batches took **61.54 minutes** on one L40S, including evaluation and diagnostics. [Nine recipes and paired comparisons](result_analysis.md#opt5-results) · [Training settings](#opt5-recipes)
+
+### Opt5 GRU ablation
+
+All six rows use the same three windows and Freq-MixStyle probability of 0.2. E2 uses `contrast-mix20` here to match E8. Each row averages seeds 17, 29 and 43. The two direct-mean models remove both the GRU and its mixer.
+
+| Model | ConvT | Readout | Macro (%) | Unseen (%) | FP16 bytes | MMACs/clip | L40S ms/clip |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt5/contrast-mix20/summary.json) | NTU | GRU-64 | 60.358 | 57.165 | 116,594 | 11.967 | 1.447 |
+| [E8](result/E8/opt5/contrast-mix20/summary.json) | NTU | Direct mean | 60.195 | 56.953 | 85,104 | 11.526 | 1.262 |
+| [E4](result/E4/opt5/contrast-soft-mix20/summary.json) | Redesigned | GRU-64 | **60.398** | **57.263** | 125,924 | 13.968 | 2.177 |
+| [E5](result/E5/opt5/contrast-soft-mix20/summary.json) | Redesigned | Direct mean | 60.195 | 56.993 | 94,434 | 13.527 | 2.010 |
+| [E6](result/E6/opt5/contrast-soft-mix20/summary.json) | Redesigned | Frozen GRU-32 | 60.316 | 57.145 | 104,036 | 13.662 | 2.177 |
+| [E6](result/E6/opt5/contrast-soft-mix20-gru32/summary.json) | Redesigned | Adapted GRU-32 | 60.337 | 57.148 | 104,036 | 13.662 | 2.168 |
+
+![Change in macro accuracy after removing or shrinking the GRU, with paired 95% recording-location intervals.](figures/opt5-gru-ablation.png)
+
+The removal penalty was 0.203 pp with redesigned ConvT and 0.164 pp with NTU ConvT. Their difference was **−0.039 pp** with a paired 95% interval of **[−0.102, +0.021]** for `(E5 − E4) − (E8 − E2)`. There is no clear evidence that the redesign reduces reliance on the GRU. The follow-up runs took **28.57 minutes** on one L40S. [Paired analysis and model choice](result_analysis.md#opt5-gru-ablation) · [Readout settings](#opt5-readout-comparisons)
 
 ### Opt4 scores
 
@@ -469,14 +490,30 @@ The [redesigned E4 notebook](backup/E4_three_windows_and_hierarchy_redesign.ipyn
 The limits are **128,000 parameter bytes** and **30 million model MACs per one-second clip**. E1 is the cost reference at **116,342 FP16 bytes and 10,902,300 model MACs**. Use FP16 for export. Estimate the changes below before training and verify them on the final exports. [Complexity rules][complexity] · [DCASE profiler][profiler]
 
 - **Joint stem.** `7 × 2 × 3 × 3 = 126` extra weights. Multiplying by `256 × 33` output locations adds **1,064,448 MACs**.
-- **ConvT hierarchy.** The original pairs have **2,328 parameters** including BatchNorm affine terms. Three 3-tap pairs per slot plus the gates use `3 × (312 + 2 × 720) + 12 = 5,268` parameters, a net increase of **2,940**. The convolution and BatchNorm count adds **204,096 MACs** relative to NTU. Count a further **1,105,920** for the four-term weighted sums. Average-pool arithmetic and max-pool comparisons add up to about **1.62 million scalar operations** across the three blocks. Record these and resize memory traffic separately.
+- **Original softmax ConvT hierarchy.** The original pairs have **2,328 parameters** including BatchNorm affine terms. Three 3-tap pairs per slot plus the gates use `3 × (312 + 2 × 720) + 12 = 5,268` parameters, a net increase of **2,940**. The convolution and BatchNorm count adds **204,096 MACs** relative to NTU. Count a further **1,105,920** for the four-term weighted sums. Average-pool arithmetic and max-pool comparisons add up to about **1.62 million scalar operations** across the three blocks. Record these and resize memory traffic separately.
 - **Readout.** GRU-64 uses `3 × 64 × (16 + 64 + 2) = 15,744` parameters. GRU-32 uses **4,800**. Count the GRU parameters, including its biases under the profiler convention, at each of 28 steps. E7 adds `28² + 3 × 28 × 3 + 4 = 1,040` parameters and **16,688 MACs** for its projection, filters and gated sum.
-- **Audio front end.** E1 computes 33 FFTs and its dense mel projection takes **34,611,456 MACs**. E2 adds 66 FFTs and **69,222,912 dense mel MACs**. The three dense projections alone exceed 30M if counted end to end. Each FFT bin contributes to at most two triangular mel bands. An equivalent sparse projection bounds the work by **270,402 MACs per window**, or **811,206 for all three**, plus windowing, FFT, power and log operations. Keep the model counts comparable with NTU’s feature-tensor profiling and benchmark the full pipeline before making an embedded feasibility claim. [Complexity rules][complexity] · [NTU profiling example][ntu-profile] · [Mel transform][mel]
+
+### Opt4 and opt5 complexity check
+
+The 54 E2–E4 exports and 12 later E5, E6 and E8 exports passed both limits. The redesigned E3–E6 totals include **829,440 MACs** for residual fusion across the three ConvTs. [Detailed checks and saved profiles](result_analysis.md#opt4-and-opt5-complexity-audit)
+
+| Model | Windows | FP16 parameter bytes | Bytes remaining | Model MACs per clip |
+| --- | ---: | ---: | ---: | ---: |
+| E2 | 3 | 116,594 | 11,406 | 11,966,748 |
+| E3 redesign | 1 | 125,672 | 2,328 | 12,903,516 |
+| E4 redesign | 3 | 125,924 | 2,076 | 13,967,964 |
+| E5 redesign | 3 | 94,434 | 33,566 | 13,527,132 |
+| E6 redesign | 3 | 104,036 | 23,964 | 13,661,532 |
+| E8 | 3 | 85,104 | 42,896 | 11,525,916 |
+
+**Why the MAC count starts at the spectrogram.** The [Task 1 rules][complexity] reserve capacity for conventional feature calculation such as the FFT. The [official example][feature-loader] computes log-mel features in `load_inputs`. The [complexity checker][inference-check] then profiles the network using the resulting tensor shape. E2, E4, E5, E6 and E8 stack three fixed log-mel maps into one input. The count includes the full three-channel convolution and every subsequent model layer. A learned feature extractor used at inference would also count.
+
+**Separate preprocessing cost.** One window requires 33 FFTs and 34,611,456 dense mel projection MACs. Three windows require 99 FFTs and **103,834,368** projection MACs. Report waveform-to-logits latency alongside model MACs. A sparse implementation could exploit the two-band overlap of triangular filters to bound projection work at 270,402 MACs per window or 811,206 for three. The measured runs used dense projection. [NTU profiling example][ntu-profile] · [Mel transform][mel]
 
 ### Benchmark each trained FP16 export
 
 1. **Parameter storage.** Reload the export, record the input shape and parameter dtypes, and compute `sum(p.numel() * p.element_size() for p in model.parameters())`. Count all weights, biases, normalization parameters and learned gates, including zeros. Record package size and peak memory separately because fixed feature buffers and runtime activations also occupy memory.
-2. **Model work.** Run the [official DCASE helper][profiler] on the reloaded network at batch size 1 with `[1, 1, 256, 33]` or `[1, 3, 256, 33]`. Use the reproduced E0 value to verify the profiling configuration. Add the weighted-sum MACs if the helper omits them (**1,105,920** for three hierarchical ConvTs and **1,792** for the frequency head). Check GRU cost against the actual sequence length of 28. Record average/max-pool work separately and recalculate the deltas and both cap checks using measured counts.
+2. **Model work.** Run the [official DCASE helper][profiler] on the reloaded network at batch size 1 with `[1, 1, 256, 33]` or `[1, 3, 256, 33]`. Use the reproduced E0 value to verify the profiling configuration. Add any weighted sums the helper omits once per clip (**1,105,920 MACs** for the original softmax hierarchy, **829,440** for the redesigned residual hierarchy or **1,792** for the frequency head). Check GRU cost against the actual sequence length of 28. Record average/max-pool work separately and recalculate the deltas and both cap checks using measured counts.
 3. **Latency and memory.** On the same hardware, warm up with 30 single clips and measure 200 fixed one-second clips, synchronizing the GPU around timing. Report median and 95th-percentile latency from the in-memory waveform to logits, front-end time, model-only forward time and peak allocated memory. For a sparse mel path, compare features and predictions with the dense path and report which implementation was timed. A100 timing documents the project setup. An embedded timing claim requires a measurement on the target.
 4. **Results table.** Report development-test accuracy and log loss from each exported model alongside actual parameter bytes, model MACs, changes versus E1, latency and cap status. Include the E5–E4 and E8–E2 deltas. Record the measured deltas and comparisons in the result analysis.
 
@@ -508,17 +545,17 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 
 ### Training recipe batches for E1–E8
 
-For the active [E2](E2_three_window_input_opt5.ipynb), [E3](E3_convt_hierarchy_opt5.ipynb) and [E4](E4_three_windows_and_hierarchy_opt5.ipynb) notebooks, use [opt5](#opt5-recipes). Search for `# TOD: CHOOSING` in Section 1 to change the mode before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E3 redesign](backup/E3_convt_hierarchy_redesign.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](backup/E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb)
+For the [E2](E2_three_window_input_opt5.ipynb), [E3](E3_convt_hierarchy_opt5.ipynb) and [E4](E4_three_windows_and_hierarchy_opt5.ipynb) notebooks, use [opt5](#opt5-recipes). The [E5, E6 and E8 readout comparisons](#opt5-readout-comparisons) use the same default mode. Search for `# TOD: CHOOSING` in Section 1 to change the mode before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E3 redesign](backup/E3_convt_hierarchy_redesign.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](backup/E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](backup/E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](backup/E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb)
 
 ```python
-# Active E2, E3 and E4 notebooks. Choose "pilot" for the training-location holdout.
+# Active opt5 notebooks. Choose "pilot" for the training-location holdout.
 RECIPE_MODE = "opt5"  # TOD: CHOOSING
 SELECTED_RECIPES = tuple(OPT5_RECIPES)
 ```
 
 | Mode | Training and scoring | Seeds |
 |---|---|---|
-| `"opt5"` | Default in the active E2, E3 and E4 notebooks. Evaluate the initial checkpoint, train three new recipes sequentially, then score and diagnose the nine FP16 exports. | 17, 29 and 43 by default |
+| `"opt5"` | Score initialization, train each recipe sequentially and evaluate every FP16 export. E2–E4 each run three recipes, E5 and E8 each run one, and E6 runs two. | 17, 29 and 43 by default |
 | `"opt4"` | Default in E2, E3 and E4 opt4 notebooks. Score the zero-update control, train the three selected opt4 recipes sequentially, then benchmark FP16 exports and run the diagnostics. | 17, 29 and 43 by default |
 | `"opt3"` | Default in E2, E4 and E7 opt3 notebooks. Score initial controls, run just the three opt3 recipes for each model and compare exported predictions. | 17, 29 and 43 by default |
 | `"opt2"` | Default in the E2, E4, E7 and E8 opt2 notebooks. Score initializations and run three recipes sequentially. E4 checks its residual gates and E7 benchmarks the standalone direct mean. | 17, 29 and 43 by default |
@@ -569,6 +606,21 @@ All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epo
 **Decision rule.** Report all three seeds and use the mean normal FP16 macro accuracy as the primary score. Compare each recipe with E0 and its experiment’s opt4 best. Check unseen accuracy, log loss, latency and paired 95% recording-location intervals. Use the matched rows to estimate `E4 − E3 − E2 + E0`. Keep `gates_off`, `stem_off` and `half_only` as diagnostics. A gain of a few hundredths of a point on this repeatedly used development-test split remains exploratory.
 
 **Run and collect.** Use `opt5` and **Run All** once per notebook. Each saves its results under `result/<experiment>/opt5/` and scratch resume files under `checkpoints/<experiment>/opt5/`. The normal recipe scores plus diagnostics give 10, 28 and 37 comparison rows for E2, E3 and E4 respectively. Measured Section 6 times were 15.68, 21.87 and 23.99 minutes respectively on an L40S with cached features. These exclude setup and queueing. [Transfer instructions](README.md#results-to-share-for-analysis)
+
+#### Opt5 readout comparisons
+
+These follow-up runs test the GRU with a fixed recipe. Each starts independently from `task1_1.ckpt` and scores the modified model before any updates. Match the opt5 controls above with ten epochs, three seeds (17, 29, 43), a stem peak of 1e-5 and Freq-MixStyle probability 0.2. E5 and E6 use the E4 redesign and a half-resolution gate peak of 2.5e-6. E8 retains NTU’s ConvTs. All fits freeze the classifier and BatchNorm statistics.
+
+| Notebook | Recipe | Readout | Trainable scalars | FP16 bytes | Model MACs/clip |
+| --- | --- | --- | ---: | ---: | ---: |
+| [E5](E5_hierarchy_mean_only_opt5.ipynb) | `contrast-soft-mix20` | Direct mean | 66 | 94,434 | 13,527,132 |
+| [E6](E6_hierarchy_gru32_opt5.ipynb) | `contrast-soft-mix20` | Frozen GRU-32 and mixer | 66 | 104,036 | 13,661,532 |
+| [E6](E6_hierarchy_gru32_opt5.ipynb) | `contrast-soft-mix20-gru32` | Train GRU-32, freeze mixer | 4,866 | 104,036 | 13,661,532 |
+| [E8](E8_three_windows_mean_only_opt5.ipynb) | `contrast-mix20` | Direct mean | 63 | 85,104 | 11,525,916 |
+
+**Readout effect.** Compare E5 with E4 `contrast-soft-mix20` and E8 with E2 `contrast-mix20`. A positive `(E5 − E4) − (E8 − E2)` in macro accuracy would mean that removing the GRU and mixer was more favorable with the redesigned ConvTs. Report paired intervals and unseen-device accuracy. Compare the frozen E6 with E4 and E5 for the effect of readout size. E6 copies the first 32 units from each NTU GRU gate. Its second recipe also adapts those 4,800 parameters at a peak of 1e-5. Compare the two E6 recipes to isolate the effect of adaptation.
+
+**Verification and outputs.** All 12 fits completed on an L40S. Each export matched its planned profile and was scored on 29,680 development-test clips. [Measured scores and latency](#opt5-gru-ablation) · [Verification details](result_analysis.md#verification-and-source-files). The default `opt5` mode writes to `result/<experiment>/opt5/` and mirrors resume paths under `checkpoints/<experiment>/opt5/` in scratch. The optional `pilot` uses held-out training locations. Earlier modes remain in the archived notebooks.
 
 #### Opt4 recipes
 
@@ -628,7 +680,7 @@ Use `pilot` to screen the same schedules on the training-location holdout with s
 
 #### Opt2 recipes
 
-The [E2](backup/E2_three_window_input_opt2.ipynb), [redesigned E4](backup/E4_three_windows_and_hierarchy_opt2.ipynb), [E7](backup/E7_frequency_hierarchy_opt2.ipynb) and [E8](E8_three_windows_mean_only_opt2.ipynb) notebooks default to `opt2`. Each notebook scores every distinct FP16 initialization once on development-test, then runs nine independent fits from `task1_1.ckpt`. Seeds are 17, 29 and 43. Earlier runs supply controls and do not need to be repeated.
+The [E2](backup/E2_three_window_input_opt2.ipynb), [redesigned E4](backup/E4_three_windows_and_hierarchy_opt2.ipynb), [E7](backup/E7_frequency_hierarchy_opt2.ipynb) and [E8](backup/E8_three_windows_mean_only_opt2.ipynb) notebooks default to `opt2`. Each notebook scores every distinct FP16 initialization once on development-test, then runs nine independent fits from `task1_1.ckpt`. Seeds are 17, 29 and 43. Earlier runs supply controls and do not need to be repeated.
 
 | Model | Recipe | Epochs | Stem peak LR | Gate peak LR | Freq-MixStyle probability |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -767,6 +819,8 @@ The course deliverables are the report, code, presentation and slides. Include t
 [train]: https://github.com/joesephgit/DCASE2025/blob/main/train_base_dcase_2025.py
 [ntu-profile]: https://github.com/joesephgit/DCASE2025/blob/main/test_complexity.py
 [profiler]: https://github.com/CPJKU/dcase2025_task1_baseline/blob/main/helpers/complexity.py
+[feature-loader]: https://github.com/CPJKU/dcase2025_task1_inference/blob/master/Schmid_CPJKU_task1/Schmid_CPJKU_task1_1.py#L180-L224
+[inference-check]: https://github.com/CPJKU/dcase2025_task1_inference/blob/master/test_complexity.py#L24-L36
 [results]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information-results#Tan2025
 [cq-results]: https://dcase.community/challenge2025/task-low-complexity-acoustic-scene-classification-with-device-information-results#Luo2025
 [cq-report]: https://dcase.community/documents/challenge2025/technical_reports/DCASE2023_Luo_4_t1.pdf#page=3

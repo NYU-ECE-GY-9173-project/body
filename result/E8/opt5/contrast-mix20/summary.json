@@ -1,0 +1,87 @@
+{
+  "experiment": "E8",
+  "variant": "opt5",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "new_stem",
+    "stem_constraint": "contrast",
+    "trainable_parameters": 63,
+    "batch_norm_running_stats": "frozen",
+    "gate_mode": null,
+    "groups": {
+      "new_stem": {
+        "parameters": 63,
+        "lr_scale": 1.0,
+        "peak_lr": 1e-05,
+        "end_lr": 1e-06
+      }
+    }
+  },
+  "reference_experiments": [
+    "E2",
+    "E5",
+    "E0"
+  ],
+  "matched_control": "E2/opt5/contrast-mix20",
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 10,
+  "seed_macro_accuracy": {
+    "17": 0.6019230594230595,
+    "29": 0.6019228319228319,
+    "43": 0.6019902857402858
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 23.036787042045034,
+    "29": 22.161075109033845,
+    "43": 22.1734421888832
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "contrast-mix20",
+  "recipe_mode": "opt5",
+  "analysis_archive": "E8_opt5_contrast-mix20_analysis.zip",
+  "recipe_settings": {
+    "epochs": 10,
+    "batch_size": 128,
+    "weight_decay": 0.0001,
+    "peak_lr": 1e-05,
+    "end_lr": 1e-06,
+    "stem_constraint": "contrast",
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.2,
+    "freq_mixstyle_alpha": 0.3
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.601945392362059,
+    "sample_std": 3.8878972408552656e-05
+  },
+  "overall_log_loss": {
+    "mean": 1.1229583895392556,
+    "sample_std": 2.578171634645927e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6181768616793998,
+    "sample_std": 2.915910450447867e-05
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0731132065146973,
+    "sample_std": 6.0914048717925344e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5695286195286196,
+    "sample_std": 0.0001542954779446663
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2225480582489288,
+    "sample_std": 4.960988153673216e-05
+  }
+}
