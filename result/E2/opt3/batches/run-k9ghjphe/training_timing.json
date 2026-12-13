@@ -1,0 +1,122 @@
+{
+  "mode": "opt3",
+  "max_concurrent_recipes": 1,
+  "fresh": true,
+  "training_wall_seconds": 233.336871402018,
+  "feature_cache_build_seconds": 0.0,
+  "gpu_memory": {
+    "capacity_bytes": 47719186432,
+    "used_at_start_bytes": 579010560,
+    "sampled_peak_used_bytes": 1673723904,
+    "sample_interval_seconds": 1
+  },
+  "comparison": {
+    "recipe_order": [
+      "tiny10",
+      "shared10",
+      "contrast10"
+    ],
+    "recipe_settings": {
+      "tiny10": {
+        "epochs": 10,
+        "batch_size": 128,
+        "peak_lr": 1e-05,
+        "end_lr": 1e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "stem_constraint": "independent"
+      },
+      "shared10": {
+        "epochs": 10,
+        "batch_size": 128,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "stem_constraint": "shared"
+      },
+      "contrast10": {
+        "epochs": 10,
+        "batch_size": 128,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "stem_constraint": "contrast"
+      }
+    },
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+    "model": {
+      "variant_version": 1,
+      "experiment": "E2",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 3,
+      "replacement_convt_pairs": [],
+      "initial_full_lane_weight": null,
+      "readout": "GRU-64 and frequency mean"
+    },
+    "frontend": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        2048,
+        4096,
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": true
+    },
+    "fine_tuning_by_recipe": {
+      "tiny10": {
+        "scope": "short_medium_stem",
+        "stem_constraint": "independent",
+        "trainable_parameters": 126,
+        "batch_norm_running_stats": "frozen"
+      },
+      "shared10": {
+        "scope": "short_medium_stem",
+        "stem_constraint": "shared",
+        "trainable_parameters": 63,
+        "batch_norm_running_stats": "frozen"
+      },
+      "contrast10": {
+        "scope": "short_medium_stem",
+        "stem_constraint": "contrast",
+        "trainable_parameters": 63,
+        "batch_norm_running_stats": "frozen"
+      }
+    },
+    "training_filenames_sha256": "6b1b797ca5853b98aaefab8aa471445b5329fb8704366e1dc61e5462b7f6b58c",
+    "training_precision": "bf16_amp",
+    "gpu": "NVIDIA L40S",
+    "gpu_capacity_bytes": 47719186432,
+    "pytorch": "2.7.1+cu118",
+    "cuda": "11.8",
+    "allocated_cpus": 4,
+    "max_loader_workers_per_recipe": 3
+  },
+  "batch_dir": "batches/run-k9ghjphe",
+  "zero_update_seconds_this_attempt": 111.05499375500949,
+  "diagnostics_after_scoring_seconds_this_attempt": 0.4346805360110011,
+  "train_and_score_wall_seconds": 927.9580295830092
+}

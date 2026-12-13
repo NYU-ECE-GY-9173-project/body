@@ -1,0 +1,92 @@
+{
+  "experiment": "E4",
+  "variant": "opt3",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "stem_and_half_gates",
+    "trainable_parameters": 129,
+    "batch_norm_running_stats": "frozen",
+    "groups": {
+      "new_stem": {
+        "parameters": 126,
+        "lr_scale": 1.0,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06
+      },
+      "gates": {
+        "parameters": 3,
+        "lr_scale": 1.0,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06
+      }
+    },
+    "gate_mode": "half_only"
+  },
+  "reference_experiments": [
+    "E2",
+    "E4",
+    "E0"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 20,
+  "seed_macro_accuracy": {
+    "17": 0.5999042224042224,
+    "29": 0.599801961051961,
+    "43": 0.5999703112203112
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 119.6027035790321,
+    "29": 119.68567670095945,
+    "43": 119.7770917879825
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "half20",
+  "recipe_mode": "opt3",
+  "analysis_archive": "E4_opt3_half20_analysis.zip",
+  "recipe_settings": {
+    "epochs": 20,
+    "batch_size": 128,
+    "peak_lr": 3e-05,
+    "end_lr": 3e-06,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "gate_peak_lr": 3e-05,
+    "gate_mode": "half_only"
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.5998921648921649,
+    "sample_std": 8.482029529330575e-05
+  },
+  "overall_log_loss": {
+    "mean": 1.1260368762925346,
+    "sample_std": 0.00017458800231619022
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6172893059187475,
+    "sample_std": 0.0001265584941827655
+  },
+  "known_devices_log_loss": {
+    "mean": 1.075358745939943,
+    "sample_std": 0.0001833829286550511
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5651515151515152,
+    "sample_std": 0.000303030303030305
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.227290756936399,
+    "sample_std": 0.0003570237368825948
+  }
+}

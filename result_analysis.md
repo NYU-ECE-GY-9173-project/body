@@ -1,10 +1,10 @@
 # DCASE 2025 Task 1 result analysis
 
-**Three-window results.** [E2 opt2 `micro10`](#e2-opt2-results) leads the trained models at **60.097%**. [Redesigned E4 opt2 `micro-both`](#e4-opt2-results) reached **60.052%**, up 0.165 percentage points (pp) over [opt1 `gate-only`](#e4-opt1-results). [E8 opt2 `tiny-lr`](#e8-opt2-results) reached **59.868%**, just below [opt1 `micro-lr`](#e8-opt1-results) at **59.877%**. Across all three matched opt2 recipes, E8 saved 27.0% of E2’s FP16 storage and trailed by 0.220–0.234 pp. All 27 three-window opt2 fits fell below their own initial accuracy. [Experiment plan](plan.md)
+**Best overall.** The released NTU checkpoint E0 still leads at **60.360%** development-test macro accuracy. [E2 opt3 `contrast10`](#e2-opt3-results) reached **60.303%**, the highest fine-tuned mean. It scored **57.071%** on unseen devices and **1.11229** log loss. Both point estimates improve on E0, but all three paired intervals against E0 include zero.
 
-**Single-window results.** [E7 opt2 `small-micro`](#e7-opt2-results) reached **60.092%**, up 0.072 pp over opt1 and just 0.005 pp behind E2 `micro10` with 25.4% less FP16 storage. The [standalone direct mean](#e7-opt2-efficiency-and-model-choice) reached **60.074%** overall and **56.657%** on unseen devices without fine-tuning. At **1.367 ms/clip** on H200, it had the lowest measured latency among these models. E0 remains the accuracy leader at **60.360%**.
+**Structural changes.** [E3 redesign](#e3-redesign-results) reached **60.270%** with three trainable gates. An inference check on the nine-gate fit reached **60.347%** with only the half-resolution gates active. [E4 opt3](#e4-opt3-results) reached **60.080%** with all gates. Most of its gap to E0 persisted with gates disabled. [E7 opt3](#e7-opt3-results) reached **60.111%** with device weighting. The standalone direct mean reached **60.071%** at **1.083 ms/clip** on the same L40S. [E8](#e8-opt2-results) retains its earlier results. [Opt3 comparison](#opt3-results) · [Experiment plan](plan.md)
 
-The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. E4 denotes the original softmax hierarchy unless labeled [E4 redesign](#e4-redesign-results), E4 opt1 or E4 opt2.
+The E0–E8 results cover the released NTU checkpoint and the matched architecture experiments. The E1–E8 recipe batches test learning rate and schedule length. E2 compares serial and parallel execution. The E2, E3 and [E4 partFT batches](#e4-partial-fine-tuning-results) test updating only the new stem slices, the ConvT replacements, or both. [E7 partFT](#e7-partial-fine-tuning-results) trains the frequency hierarchy alone and tests the frozen direct mean with the hierarchy bypassed. [E8 partFT](#e8-partial-fine-tuning-results) repeats stem-only tuning after removing the GRU and mixer. E4 denotes the original softmax hierarchy unless labeled [E4 redesign](#e4-redesign-results), E4 opt1, E4 opt2 or E4 opt3.
 
 ## Evaluation setup
 
@@ -175,7 +175,7 @@ The two parallel batches cover 18 fits across three recipes and seeds 17, 29, an
 
 - **E1 benefits from the lower rate.** All three seed gains are positive (+0.25 to +0.41 pp), and both overall and unseen-device log loss improve. Unseen-device accuracy rises by 0.30 pp, with a 95% interval of [−0.07, +0.66] pp. Tram (+2.07 pp) and airport (+2.01 pp) have the largest scene gains. Metro declines by 2.54 pp. E2's parallel batch also favored the lower rate by log loss, with a smaller +0.05 pp macro accuracy change. [E1 lower-LR scores](result/E1/final_paral/lower-lr/summary.json) · [E2 parallel recipe scores](result/E2/final_paral%202/recipe_comparison.csv)
 - **The lower rate hurts E3 in every seed.** The overall losses are 0.77 to 1.01 pp across seeds. All three unseen devices decline, led by S4 (−0.77 pp) and S5 (−0.75 pp). The unseen-group change is −0.67 pp (95% CI [−1.27, −0.06] pp). Public square shows the largest scene decline (−4.75 pp). E3 also finishes with higher mean training loss under `lower-lr` (1.0027 versus 0.9428), consistent with weaker adaptation under this 20-epoch recipe. [E3 lower-LR results](result/E3/final_paral/lower-lr/summary.json) · [E3 reference results](result/E3/final_paral/reference20/summary.json)
-- **E3's longer cosine schedule recovers some accuracy.** `cosine40` gives E3 its highest macro mean at **58.21%**, with almost all of its gain over `reference20` on seen devices (+0.38 pp versus +0.01 pp unseen). The overall interval includes zero, and log loss is nearly identical. The 40-epoch run extends training and stretches the cosine decay. `reference20` remains the shorter E3 comparison recipe. [E3 cosine40 results](result/E3/final_paral/cosine40/summary.json)
+- **E3's longer cosine schedule recovers some accuracy.** `cosine40` gave the original E3 its highest macro mean at **58.21%**, with almost all of its gain over `reference20` on seen devices (+0.38 pp versus +0.01 pp unseen). The overall interval includes zero, and log loss is nearly identical. The 40-epoch run extends training and stretches the cosine decay. `reference20` remains the shorter E3 comparison recipe. [E3 cosine40 results](result/E3/final_paral/cosine40/summary.json)
 
 ### ConvT hierarchy under matched recipes
 
@@ -752,7 +752,7 @@ All three opt1 recipes started from `task1_1.ckpt` and trained only the 126 new 
 
 The initial widened stem matched NTU’s FP32 logits on both preflight clips because the two new slices started at zero. Across seeds, the mean L2 norm of the 126 learned weights was **0.0380** for `micro-lr`, **0.0484** for `short10`, **0.0708** for `light-mask` and **0.0673** for the earlier stem-only `lower-lr`. The strongest E2 recipe moved the new weights **43.5% less** from zero than the control. The norms describe parameter changes. The contribution to predictions also depends on the input features. [Initialization](result/E2/opt1/micro-lr/init_checks.json) · [Micro-lr FP16 export](result/E2/opt1/micro-lr/seed_17/model_fp16.pt) · [Control FP16 export](result/E2/partFT/lower-lr/seed_17/model_fp16.pt)
 
-E0 still leads at **60.36% overall and 57.01% unseen**. Against E0, `micro-lr` gained **4.93 pp** on public square but lost **5.88 pp** on shopping mall. Its unseen-device gap was concentrated on S4 (−0.73 pp) and S5 (−0.88 pp), with S6 nearly unchanged (−0.03 pp). The results support conservative tuning within E2. They have yet to demonstrate that adding the two windows beats the original single-window checkpoint. [E0 predictions](result/E0/predictions.csv) · [Micro-lr predictions](result/E2/opt1/micro-lr/seed_17/predictions.csv)
+E0 led the E2 opt1 comparison at **60.36% overall and 57.01% unseen**. Against E0, `micro-lr` gained **4.93 pp** on public square but lost **5.88 pp** on shopping mall. Its unseen-device gap was concentrated on S4 (−0.73 pp) and S5 (−0.88 pp), with S6 nearly unchanged (−0.03 pp). The results support conservative tuning within E2. They have yet to demonstrate that adding the two windows beats the original single-window checkpoint. [E0 predictions](result/E0/predictions.csv) · [Micro-lr predictions](result/E2/opt1/micro-lr/seed_17/predictions.csv)
 
 The [E7 frozen direct mean](#single-window-mean-as-a-compact-baseline) scored **60.071%** without additional training. The E2 `micro-lr` difference was **−0.033 pp** [−0.314, +0.266]. These models differ in both frontend and readout. The [matched GRU and mixer ablation](#opt1-accuracy-and-inference-cost) pairs E2 and E8 under `micro-lr` with the same seeds. Both update the same 126 stem weights. E8’s two head recipes also train its classifier, which changes the interpretation of that comparison.
 
@@ -939,11 +939,11 @@ The nine fits used one H200, four CPU cores, three loader workers and cached fea
 
 **E7 is competitive with E2 at lower inference cost.** Compared with [E2 `micro-lr`](#e2-opt1-results), E7 `small-mixer` finished **0.018 pp behind** overall [−0.273, +0.224] and **0.027 pp ahead** on unseen devices [−0.391, +0.442]. E7 used 25.4% less FP16 storage, 12.4% fewer model MACs and one analysis window instead of three. Its 60.020% also exceeded E4 `gate-only` and E8 `micro-lr` by 0.133 and 0.143 pp. E0 still led E7 by 0.341 pp. E2, E4 and E8 opt1 ran on an L40S. [E2 opt2](#e2-opt2-results) adds a separate H200 timing comparison.
 
-**Follow-up.** The [E7 opt2 notebook](E7_frequency_hierarchy_opt2.ipynb) exported the frozen direct mean separately and benchmarked it at **60.074%** and **1.367 ms/clip** on H200. [Opt2 design](plan.md#opt2-recipes) · [Standalone comparison](#e7-opt2-efficiency-and-model-choice)
+**Follow-up.** The [E7 opt2 notebook](backup/E7_frequency_hierarchy_opt2.ipynb) exported the frozen direct mean separately and benchmarked it at **60.074%** and **1.367 ms/clip** on H200. [Opt2 design](plan.md#opt2-recipes) · [Standalone comparison](#e7-opt2-efficiency-and-model-choice)
 
 ## E2 opt2 results
 
-**Use `micro10` for the next matched E2–E8 comparison.** It reached **60.097%** overall and **56.549%** on unseen devices in ten epochs. It improved on the previous E2 best in all three seeds. The strongest evidence for improvement over opt1 is lower log loss. The accuracy gain remains uncertain across recording locations.
+**`micro10` led E2 opt2 and provides a matched E8 control.** It reached **60.097%** overall and **56.549%** on unseen devices in ten epochs. It improved on the previous E2 best in all three seeds. The strongest evidence for improvement over opt1 is lower log loss. The accuracy gain remains uncertain across recording locations.
 
 ### Did learning the extra windows help?
 
@@ -1007,7 +1007,7 @@ All nine exports used **58,297 parameters, 116,594 FP16 bytes and 11,966,748 mod
 
 ## E4 opt2 results
 
-**`micro-both` is the best standard E4 export.** It reached **60.052%** overall and **56.522%** on unseen devices. Both scores improved in every seed over opt1 `gate-only`. Most of the improvement came from reducing the stem learning rate. With that trained stem held fixed, the nine residual gates added just **0.017 pp** overall and increased log loss.
+**`micro-both` led the standard E4 opt2 exports.** It reached **60.052%** overall and **56.522%** on unseen devices. Both scores improved in every seed over opt1 `gate-only`. Most of the improvement came from reducing the stem learning rate. With that trained stem held fixed, the nine residual gates added just **0.017 pp** overall and increased log loss.
 
 ### Which learning rate mattered?
 
@@ -1077,11 +1077,11 @@ The nine fits used cached features on one H200 with four CPU cores and three loa
 
 All nine standard exports used **62,962 parameters, 125,924 FP16 bytes and 13,967,964 model MACs per clip**. This leaves **2,076 bytes** and **16,032,036 MACs** below the task limits. Compared with E2, E4 adds 4,665 parameters, 9,330 FP16 bytes (+8.0%) and 2,001,216 model MACs (+16.7%). On the same H200 host in separate batches, `micro-both` took **2.718 ms** versus **1.843 ms** for E2 `micro10` (+47.5%). The MAC count excludes handcrafted features, while latency includes them. [E4 profile](result/E4/opt2/micro-both/seed_17/complexity.json) · [E2 profile](result/E2/opt2/micro10/seed_17/complexity.json) · [E2 timing](result/E2/opt2/micro10/seed_17/timing.json)
 
-**Model choice.** Keep `micro-both` as the E4 reference and prefer **E2 `micro10`** for deployment among these two trained models. Against the 20-epoch E2 `micro-lr` with the same stem schedule, E4 gained only 0.015 pp. Against the ten-epoch E2 `micro10`, E4 trailed by 0.045 pp. Both accuracy intervals span zero, and E2 had lower log loss and inference cost. If testing a smaller E4, remove the quarter-resolution and max-pool branches, retrain the half-resolution version and profile it directly. Zeroing gates alone saves no computation in this implementation.
+**Opt2 model choice.** Keep `micro-both` as the E4 reference and prefer **E2 `micro10`** for deployment among these two trained models. Against the 20-epoch E2 `micro-lr` with the same stem schedule, E4 gained only 0.015 pp. Against the ten-epoch E2 `micro10`, E4 trailed by 0.045 pp. Both accuracy intervals span zero, and E2 had lower log loss and inference cost. If testing a smaller E4, remove the quarter-resolution and max-pool branches, retrain the half-resolution version and profile it directly. Zeroing gates alone saves no computation in this implementation.
 
 ## E7 opt2 results
 
-**`small-micro` is the strongest trained E7 by mean accuracy.** It reached **60.092%** overall and **56.599%** on unseen devices. It improved on opt1 `small-mixer` in every seed, but its advantage over the frozen direct mean was just **0.018 pp** overall. The standalone mean scored higher on unseen devices and had 22.1% lower batch-one latency.
+**`small-micro` led E7 opt2 by mean accuracy.** It reached **60.092%** overall and **56.599%** on unseen devices. It improved on opt1 `small-mixer` in every seed, but its advantage over the frozen direct mean was just **0.018 pp** overall. The standalone mean scored higher on unseen devices and had 22.1% lower batch-one latency.
 
 ### How did the learning rate and mixer interact?
 
@@ -1232,7 +1232,180 @@ Removing E2’s GRU and mixer saved **15,745 parameters, 31,490 FP16 bytes (27.0
 
 The nine fits used cached features, four CPU cores and three loader workers on one H200. Training through export took **9.10 minutes**, bulk scoring took **6.63 minutes** and the initial control took **48.90 seconds**. Total wall time was **16.96 minutes**. Sampled whole-GPU memory peaked at **2.49 GiB**. [Batch timing](result/E8/opt2/training_timing.json)
 
-**Model choice.** Keep E8 as the matched ablation for the GRU and mixer. For a compact system, prefer the [standalone single-window mean](#e7-opt2-efficiency-and-model-choice). It saves another 252 FP16 bytes and 1,064,448 model MACs, scored higher than every trained E8 recipe and measured 1.367 ms versus 1.749 ms for `tiny-lr`. For a trained modification, E7 `small-micro` reached 60.092% at similar latency to E8. E2 `micro10` had the highest trained mean, 60.097%.
+**Model choice.** Keep E8 as the matched ablation for the GRU and mixer. For a compact system, prefer the [standalone single-window mean](#e7-opt2-efficiency-and-model-choice). It saves another 252 FP16 bytes and 1,064,448 model MACs, scored higher than every trained E8 recipe and measured 1.367 ms versus 1.749 ms for `tiny-lr`. For a trained modification, E7 `small-micro` reached 60.092% at similar latency to E8. E2 `micro10` had the highest trained mean through opt2, 60.097%.
+
+## Opt3 results
+
+**E2 `contrast10` closed most of the gap to E0.** Its 60.303% mean was 0.207 percentage points (pp) above its opt2 best and 0.057 pp below E0. All three E2 seeds improved over the corresponding `micro10` seed. Compared with other E2 recipes, the clearest gains were higher unseen-device accuracy and lower log loss. E4 and E7 also improved their overall means slightly. The paired intervals for all three overall gains over opt2 included zero.
+
+![Estimated accuracy differences for the best E2, E4 and E7 opt3 recipes versus their opt2 references and E0.](figures/opt3-paired-accuracy.png)
+
+**How to read the comparison.** Each recipe started independently from `task1_1.ckpt`. All nine recipes used the same 34,900 training clips, then scored FP16 exports on the 29,680 development-test clips. These are local results. The three opt3 batches ran on one L40S, while the opt2 references ran on H200. The paired 95% intervals use [10,000 recording-location resamples](#evaluation-setup) and the fitted seeds. They omit uncertainty from choosing recipes on this split and changing hardware. [Training settings](plan.md#opt3-recipes)
+
+| Experiment and recipe | Macro by seed 17 / 29 / 43 (%) | Macro ± SD (%) | Seen (%) | Unseen (%) | Log loss ↓ | Train s/seed | L40S ms/clip |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| E2 `tiny10` | 60.148 / 60.132 / 60.152 | 60.144 ± 0.011 | 61.895 | 56.646 | 1.11700 | 29.14 | 1.436 |
+| E2 `shared10` | 60.095 / 60.074 / 60.098 | 60.089 ± 0.013 | 61.877 | 56.519 | 1.11942 | 23.36 | 1.442 |
+| **E2 `contrast10`** | 60.314 / 60.297 / 60.300 | 60.303 ± 0.009 | 61.922 | 57.071 | 1.11229 | 22.89 | 1.442 |
+| **E4 `both10`** | 60.058 / 60.085 / 60.098 | 60.080 ± 0.021 | 61.835 | 56.576 | 1.12421 | 59.98 | 2.205 |
+| E4 `half10` | 60.105 / 60.061 / 60.064 | 60.077 ± 0.024 | 61.788 | 56.660 | 1.12144 | 60.21 | 2.218 |
+| E4 `half20` | 59.990 / 59.980 / 59.997 | 59.989 ± 0.008 | 61.729 | 56.515 | 1.12604 | 119.69 | 2.205 |
+| E7 `mid-mixer` | 60.108 / 60.084 / 60.098 | 60.096 ± 0.012 | 61.846 | 56.603 | 1.12438 | 21.05 | 1.287 |
+| **E7 `device-balanced`** | 60.108 / 60.114 / 60.111 | 60.111 ± 0.003 | 61.868 | 56.603 | 1.12422 | 20.38 | 1.291 |
+| E7 `full-only` | 60.091 / 60.098 / 60.091 | 60.093 ± 0.004 | 61.839 | 56.606 | 1.12430 | 18.14 | 1.286 |
+
+*Table 75. Bold identifies the highest mean macro accuracy within each experiment. Training time sums the epoch loops. Latency averages the three batch-one medians for waveform to logits, including transfer, with 30 warm-ups and 200 measured clips per export.* [E2 scores](result/E2/opt3/recipe_comparison.csv) · [E4 scores](result/E4/opt3/recipe_comparison.csv) · [E7 scores](result/E7/opt3/recipe_comparison.csv)
+
+| Opt3 recipe minus reference | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| E2 `contrast10` − opt2 `micro10` | +0.207 [−0.018, +0.430] | +0.522 [+0.185, +0.843] | −0.00705 [−0.01167, −0.00238] |
+| E2 `contrast10` − E0 | −0.057 [−0.279, +0.186] | +0.061 [−0.280, +0.403] | −0.00228 [−0.00762, +0.00288] |
+| E4 `both10` − opt2 `micro-both` | +0.028 [−0.067, +0.122] | +0.054 [−0.119, +0.235] | −0.00358 [−0.00564, −0.00157] |
+| E4 `both10` − E0 | −0.280 [−0.667, +0.121] | −0.434 [−0.901, +0.043] | +0.00965 [+0.00038, +0.01867] |
+| E7 `device-balanced` − opt2 `small-micro` | +0.019 [−0.022, +0.064] | +0.003 [−0.081, +0.096] | −0.00009 [−0.00066, +0.00050] |
+| E7 `device-balanced` − E0 | −0.249 [−0.514, +0.032] | −0.407 [−0.771, −0.046] | +0.00965 [+0.00498, +0.01447] |
+
+*Table 76. Positive accuracy changes and negative log-loss changes favor opt3. Each previous best is the standard recipe with the highest opt2 mean. All changes use unrounded scores.* [E0](result/E0/metrics.json) · [E2 reference](result/E2/opt2/micro10/summary.json) · [E4 reference](result/E4/opt2/micro-both/summary.json) · [E7 reference](result/E7/opt2/small-micro/summary.json)
+
+## E2 opt3 results
+
+**Learning the difference between the short and medium windows worked best.** `contrast10` ties their convolution kernels to `W` and `−W`. Before the stem nonlinearity, their combined contribution is the convolution of `W` with the difference between the 2,048- and 4,096-sample log-mel maps. Shared content cancels in that term. The original 8,192-sample channel remains frozen. `shared10` uses `W` twice, giving a matched sum control. Both train 63 weights over 10 epochs at the same peak rate of 3e-5. `tiny10` trains 126 independent weights at 1e-5. [Training configuration](result/E2/opt3/contrast10/run_info.json) · [Initialization and predictions](result/E2/opt3/diagnostics/comparison.csv)
+
+| E2 comparison | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| `contrast10` − `shared10` | +0.214 [−0.015, +0.442] | +0.552 [+0.198, +0.882] | −0.00713 [−0.01177, −0.00244] |
+| `contrast10` − `tiny10` | +0.159 [−0.028, +0.345] | +0.424 [+0.115, +0.709] | −0.00471 [−0.00827, −0.00115] |
+| `shared10` − opt2 `micro10` | −0.008 [−0.030, +0.014] | −0.030 [−0.080, +0.017] | +0.00008 [−0.00007, +0.00022] |
+
+*Table 77. The first row changes only the sign of the medium-window kernel constraint. The second also changes the number of trainable weights and learning rate. The third compares tied and independent kernels across batches.*
+
+- **Against the previous best**, `contrast10` gained 0.216, 0.219 and 0.185 pp overall in seeds 17, 29 and 43. It gained 0.818, 0.667 and 0.081 pp on S4, S5 and S6. This pattern also appears against `shared10` on the same L40S. The overall intervals still include zero.
+- **Against E0**, `contrast10` changed 910 predicted labels per seed on average. It corrected 297 mistakes and introduced 314. Public square gained 3.26 pp and airport gained 1.97 pp, while shopping mall lost 3.72 pp. Seen accuracy fell 0.116 pp. The small unseen gain of 0.061 pp masks a decline on S5 of 0.273 pp.
+- **Interpretation.** The signed kernels are the strongest input modification tested so far. Their benefit is clearest against alternative ways of learning the two extra windows. E0 remains the reference for maximum overall accuracy. Keep `micro10` as the independent-kernel control for E4, since `contrast10` changes the stem constraint as well.
+
+## E4 opt3 results
+
+**The residual paths changed which clips were correct, with little net change in overall accuracy.** `both10` and `half10` each rounded to 60.08%. The difference was **0.004 pp** [−0.080, +0.088]. `half10` scored 0.084 pp higher on unseen devices and reduced log loss by 0.00277 [0.00037, 0.00545] relative to `both10`. Extending half-resolution training to 20 epochs cost 0.088 pp overall [0.004, 0.175] and roughly doubled training time.
+
+All three recipes updated the two new stem slices. `both10` also trained all nine gates. `half10` and `half20` trained the three half-resolution gates and kept the six others at zero. Each ablation below uses the same trained stem and checkpoint as its normal export. [Gate diagnostics](result/E4/opt3/diagnostics/comparison.csv) · [All-gate settings](result/E4/opt3/both10/run_info.json) · [Half-resolution settings](result/E4/opt3/half10/run_info.json)
+
+| Recipe | Inference gates | Macro (%) | Unseen (%) | Log loss ↓ |
+| --- | --- | ---: | ---: | ---: |
+| `both10` | All off | 60.089 | 56.508 | 1.11706 |
+| `both10` | Half only | 60.054 | 56.599 | 1.11937 |
+| `both10` | All trained | 60.080 | 56.576 | 1.12421 |
+| `half10` | All off | 60.061 | 56.424 | 1.11837 |
+| `half10` | Half only, as trained | 60.077 | 56.660 | 1.12144 |
+| `half20` | All off | 60.037 | 56.394 | 1.12049 |
+| `half20` | Half only, as trained | 59.989 | 56.515 | 1.12604 |
+
+*Table 78. Each row averages three seeds. For both half-resolution recipes the half-only evaluation exactly reproduced all six normal prediction files. The full inference graph remains present with gates disabled.*
+
+| Normal minus all gates off | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| `both10` | −0.009 [−0.170, +0.145] | +0.067 [−0.136, +0.262] | +0.00716 [+0.00121, +0.01380] |
+| `half10` | +0.016 [−0.109, +0.141] | +0.236 [+0.050, +0.420] | +0.00307 [+0.00003, +0.00615] |
+| `half20` | −0.048 [−0.191, +0.095] | +0.121 [−0.099, +0.337] | +0.00555 [+0.00139, +0.01002] |
+
+*Table 79. These comparisons measure the inference contribution of each recipe’s learned gates. The stem also received gradients during training.*
+
+- **Where E4 lost accuracy.** E4 started at 60.360%. For `both10`, the trained stem with all gates disabled scored 60.089%, already 0.271 pp below E0. The nine gates moved the mean a further −0.009 pp. They changed 544 predictions per seed, correcting about 179 and losing 182. Compared with E2 `micro10` under the matched stem schedule, `both10` changed overall accuracy by −0.017 pp [−0.121, +0.087] and raised log loss by 0.00487.
+- **Where the gates helped.** `half10` gained 0.236 pp on unseen devices with its gates enabled. S4, S5 and S6 gained 0.404, 0.212 and 0.091 pp. Its overall gain was just 0.016 pp. All nine E4 fits gained some unseen accuracy and had higher log loss with gates enabled. `half10` still trailed E0 on unseen devices by 0.350 pp.
+- **Matched comparison.** [E3 redesign](#e3-redesign-results) held the original single-window stem fixed and outscored E4 in all nine matched fits. [Opt4](plan.md#opt4-recipes) tests whether constraining the two extra kernels to opposite signs can close that gap.
+
+## E7 opt3 results
+
+**Device weighting gave E7 its highest mean accuracy, with little evidence of better transfer.** `device-balanced` weighted the training loss by the inverse square root of device frequency. Device A provided 25,520 of 34,900 clips. A clip from each of the five other training devices got about 3.6–3.7 times the weight of an A clip. Relative to opt2 `small-micro`, the three overall gains were 0.017, 0.020 and 0.020 pp. Unseen accuracy changed by just 0.003 pp. S4 and S5 gained 0.030 and 0.020 pp, while S6 lost 0.040 pp. [Counts and weights](result/E7/opt3/device-balanced/run_info.json) · [Control scores](result/E7/opt3/diagnostics/comparison.csv)
+
+| E7 comparison | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| `mid-mixer` − direct mean | +0.026 [−0.105, +0.159] | −0.054 [−0.295, +0.190] | −0.00090 [−0.00358, +0.00174] |
+| `device-balanced` − direct mean | +0.040 [−0.096, +0.184] | −0.054 [−0.306, +0.201] | −0.00106 [−0.00367, +0.00150] |
+| `full-only` − direct mean | +0.022 [−0.118, +0.163] | −0.051 [−0.306, +0.206] | −0.00098 [−0.00397, +0.00195] |
+| `full-only` − opt2 `small-micro` | +0.001 [−0.011, +0.013] | +0.007 [−0.010, +0.029] | −0.00001 [−0.00002, +0.00000] |
+
+*Table 80. The standalone direct mean scored 60.071% overall and 56.657% on unseen devices on the L40S. Each trained model’s bypass matched its labels and true-class probabilities. The earlier H200 direct mean scored 60.074% with two different labels. All opt3 bypass comparisons use the same-batch L40S control.* [Direct mean](result/E7/opt3/diagnostics/direct_mean/metrics.json) · [Previous direct mean](result/E7/opt2/diagnostics/direct_mean/metrics.json)
+
+- **Training versus initialization.** `mid-mixer` gave the hierarchy a 0.004883 share after FP16 rounding. The other two recipes used 0.009766. Relative to their own initializations, the three recipes in Table 75 order gained 0.026, 0.040 and 0.019 pp overall. Each lost unseen accuracy, by 0.034, 0.044 and 0.051 pp respectively.
+- **Value of extra lanes.** `full-only` fixed the inner weights at [1, 0, 0, 0] and trained 868 parameters instead of 1,040. It changed only about 13 labels per seed versus the four-lane opt2 `small-micro` control. The small weight on the hierarchy may explain why this change affected so few decisions. Disabling lanes retained the full model cost.
+- **Model choice.** `device-balanced` corrected about 175 errors and introduced 163 per seed versus the direct mean. Its 0.040 pp overall gain came with a 0.054 pp decline on unseen devices and 19.2% higher measured latency. For compact inference, the standalone mean remains the stronger trade-off. For a trained model under 90,000 FP16 bytes, `device-balanced` has the highest observed overall accuracy.
+
+## Opt3 cost and runtime
+
+| Export | Parameters | FP16 bytes | Model MACs/clip | Δ bytes vs E0 | Δ MACs vs E0 | L40S ms/clip |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [E2 `contrast10`](result/E2/opt3/contrast10/seed_17/complexity.json) | 58,297 | 116,594 | 11,966,748 | +252 | +1,064,448 | 1.442 |
+| [E4 `both10`](result/E4/opt3/both10/seed_17/complexity.json) | 62,962 | 125,924 | 13,967,964 | +9,582 | +3,065,664 | 2.205 |
+| [E7 `device-balanced`](result/E7/opt3/device-balanced/seed_17/complexity.json) | 43,467 | 86,934 | 10,478,156 | −29,408 | −424,144 | 1.291 |
+| [E7 standalone mean](result/E7/opt3/diagnostics/direct_mean/complexity.json) | 42,426 | 84,852 | 10,461,468 | −31,490 | −440,832 | 1.083 |
+
+*Table 81. All 27 trained exports met the 128,000-byte and 30,000,000-MAC limits. Within each experiment, the three recipes had identical parameter counts and MACs. E2 exports its tied kernels as a dense three-channel FP16 convolution. E4 retains 2,076 bytes of storage headroom. Model MACs exclude the handcrafted frontend. Latency includes it.* [E0 costs](result/E0/complexity.json) · [Direct mean latency](result/E7/opt3/diagnostics/direct_mean/timing.json)
+
+| Batch | Initial checks (min) | Training through export (min) | Normal scoring (min) | Post-scoring checks (min) | Total (min) | Sampled peak GPU (GiB) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt3/training_timing.json) | 1.85 | 3.89 | 9.30 | <0.01 | 15.47 | 1.56 |
+| [E4](result/E4/opt3/training_timing.json) | 0.99 | 12.15 | 8.31 | 3.35 | 25.23 | 2.47 |
+| [E7](result/E7/opt3/training_timing.json) | 1.05 | 3.15 | 9.20 | 0.03 | 13.87 | 0.84 |
+
+*Table 82. All three fresh sequential batches ran on the same L40S with four CPU cores, three loader workers and cached training features. Normal scoring sums reported bulk evaluation times for nine exports. The total includes benchmarking, file operations and packaging. Memory is sampled device-wide during training.*
+
+The three batches took **54.57 minutes** in Section 6, including **19.20 minutes** through training and export. E4 had the longest training time. Its 18 additional gate evaluations also took 3.35 minutes including diagnostics packaging. Use the same-host timings above for deployment comparisons. Earlier opt2 results used a different GPU.
+
+## E3 redesign results
+
+**The best standard E3 export was `half10` at 60.270%.** It improved by **2.058 percentage points (pp)** over the original E3’s best full fine-tuning recipe, `cosine40` at 58.212%. The paired 95% interval was [+1.374, +2.755] pp. This comparison changes kernel lengths, fusion, trainable parameters, schedule and hardware. The zero-update control isolates what the learned gates contributed within the redesigned network. [Original scores](result/E3/final_paral/recipe_comparison.csv) · [Redesign scores](result/E3/redesign/final/recipe_comparison.csv)
+
+The new model used NTU’s single 8,192-sample window, unchanged stem, 3/5/5-tap ConvT pairs and GRU-64. The half- and quarter-resolution branches copied the corresponding pretrained filters. Only the selected scalar gates were trainable. All kernels, BatchNorm statistics and the readout stayed fixed. The default run used the same L40S host as E4 opt3, matching seeds, splits, learning rates, augmentation and gate restrictions. [Notebook](backup/E3_convt_hierarchy_redesign.ipynb) · [Settings](result/E3/redesign/final/half10/run_info.json)
+
+| Condition | Trainable | Macro by seed 17 / 29 / 43 (%) | Macro ± SD (%) | Seen (%) | Unseen (%) | Log loss ↓ |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Zero update | 0 | One evaluation | 60.360 | 62.038 | 57.010 | 1.11457 |
+| `all10` | 9 | 60.223 / 60.206 / 60.233 | 60.221 ± 0.014 | 61.867 | 56.933 | 1.12111 |
+| **`half10`** | 3 | 60.286 / 60.263 / 60.259 | **60.270 ± 0.015** | 61.891 | 57.030 | 1.11773 |
+| `half20` | 3 | 60.256 / 60.239 / 60.266 | 60.254 ± 0.014 | 61.870 | 57.027 | 1.11970 |
+| `all10` with half-only inference | 9 during training | 60.340 / 60.354 / 60.347 | 60.347 ± 0.007 | 61.991 | 57.064 | 1.11670 |
+
+*Table 83. The last row reuses the three `all10` models and sets the quarter-resolution and max-pool gates to zero after training. It is a diagnostic on development-test. Only the three unmodified recipe exports enter the primary ranking.* [All 28 scores](result/E3/redesign/final/diagnostics/comparison.csv)
+
+### Did the residual gates help?
+
+| Paired comparison | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| `half10` − E0 | −0.091 [−0.280, +0.098] | +0.020 [−0.254, +0.273] | +0.00316 [−0.00087, +0.00721] |
+| `half10` − `all10` | +0.049 [−0.097, +0.183] | +0.098 [−0.142, +0.323] | −0.00338 [−0.00676, −0.00021] |
+| `half10` − `half20` | +0.016 [−0.060, +0.090] | +0.003 [−0.122, +0.124] | −0.00197 [−0.00338, −0.00062] |
+| `all10` half-only − normal `all10` | +0.126 [−0.060, +0.306] | +0.131 [−0.115, +0.381] | −0.00440 [−0.00890, −0.00001] |
+| `all10` half-only − E0 | −0.013 [−0.122, +0.100] | +0.054 [−0.131, +0.236] | +0.00214 [−0.00017, +0.00447] |
+
+*Table 84. Changes use unrounded predictions and 10,000 paired recording-location resamples. The intervals condition on these fitted seeds. The exploratory inference comparisons reuse the same development-test split.* [Zero update](result/E3/redesign/final/diagnostics/zero_update/metrics.json) · [One half-only check](result/E3/redesign/final/diagnostics/all10/seed_17/half_only/metrics.json)
+
+- **Checkpoint preservation worked.** Disabling every gate restored the zero-update prediction CSV byte for byte in all nine fits. Zero update matched E0’s predicted labels on all 29,680 clips. Each ordinary export lost some overall accuracy relative to E0.
+- **Ten epochs were sufficient in this comparison.** Relative to E0, `half10` changed about 588 labels per seed, correcting 175 and losing 202. Public square gained 1.53 pp and pedestrian street lost 2.28 pp. Its unseen-device change was mixed across S4 (+0.202 pp), S5 (−0.222 pp) and S6 (+0.081 pp). Doubling the schedule increased log loss in all three seeds.
+- **Training and inference restrictions behaved differently.** Keeping only the half-resolution gates after `all10` improved all three seeds over normal `all10` and beat training only those three gates by 0.077 pp [−0.030, +0.190]. The two later half-resolution coefficients averaged 0.01053 and 0.00536 after `all10`, compared with 0.01713 and 0.00763 after `half10`. Smaller updates are one plausible explanation. The next batch tests this at a lower learning rate. [Nine-gate export](result/E3/redesign/final/all10/seed_17/complexity.json) · [Three-gate export](result/E3/redesign/final/half10/seed_17/complexity.json)
+
+### What did the two extra windows contribute?
+
+| E4 minus matched E3 | Δ macro (pp) [95% CI] | Δ unseen (pp) [95% CI] | Δ log loss [95% CI] |
+| --- | ---: | ---: | ---: |
+| `both10` − `all10` | −0.140 [−0.375, +0.110] | −0.357 [−0.695, −0.008] | +0.00310 [−0.00383, +0.00970] |
+| `half10` − `half10` | −0.193 [−0.468, +0.105] | −0.370 [−0.795, +0.080] | +0.00371 [−0.00428, +0.01135] |
+| `half20` − `half20` | −0.265 [−0.535, +0.024] | −0.512 [−0.931, −0.076] | +0.00634 [−0.00220, +0.01440] |
+
+*Table 85. E4 opt3 jointly learns 126 independent input weights and the matched gates. E3 trains the gates alone. The input changes the gradients received by those gates. E4 scored lower overall in all nine seed pairs.* [E4 scores](result/E4/opt3/recipe_comparison.csv) · [E4 settings](result/E4/opt3/half10/run_info.json)
+
+For the ten-epoch half-resolution comparison, the four means were E0 **60.360%**, E2 `micro10` **60.097%**, E3 `half10` **60.270%** and E4 `half10` **60.077%**. The interaction `(E4 − E3) − (E2 − E0)` was +0.071 pp [−0.106, +0.255]. The data do not establish a complementary effect. E2 `micro10` used the matched independent input kernels on H200. E2 opt3 `contrast10` scored 60.303% with opposite-sign kernels on L40S, so it belongs with the new [opt4 combined models](plan.md#opt4-recipes).
+
+### E3 redesign cost and runtime
+
+Every FP16 export had **62,836 parameters, 125,672 bytes and 12,903,516 model MACs per clip**, within both task limits. Compared with E0 this adds 9,330 bytes and 2,001,216 MACs. Compared with E4, E3 saves 252 bytes and 1,064,448 model MACs plus two frontend windows. The three-gate fits retain all inference branches. [Profile](result/E3/redesign/final/half10/seed_17/complexity.json)
+
+| Recipe | Training s/seed | L40S ms/clip | Matched E4 ms/clip |
+| --- | ---: | ---: | ---: |
+| `all10` | 46.64 | 1.982 | 2.205 |
+| `half10` | 46.37 | 1.997 | 2.218 |
+| `half20` | 93.38 | 2.015 | 2.205 |
+
+*Table 86. Batch-one waveform-to-logits medians averaged over seeds. The fresh batch took **23.27 min** with cached features on one L40S, four CPU cores and three loader workers. Training through export took 9.47 min, bulk scoring 9.16 min, zero update 1.07 min and the subsequent diagnostics 3.17 min. The total also includes benchmarks and packaging. Sampled whole-GPU memory peaked at 2.04 GiB.* [Timing](result/E3/redesign/final/training_timing.json) · [Latency](result/E3/redesign/final/half10/seed_17/timing.json)
 
 ## Detailed evidence tables
 
@@ -1280,6 +1453,10 @@ The nine fits used cached features, four CPU cores and three loader workers on o
 | Tram | 2,960 | 67.64 | 65.91 | 67.45 | 65.46 | 64.89 | 63.75 | 64.73 | 65.81 | 66.52 |
 
 ### Verification and source files
+
+- For E3 redesign, verified all 93 entries in four ZIPs against their extracted files. Checked 120 training epochs, the nine frozen FP16 exports outside their allowed gates, the 3/5/5-tap initialization, profiles and timing. Recomputed scene, device, overall and unseen scores and log loss for all 28 prediction files. All nine gates-off checks matched zero update and all six half-only checks on the restricted fits matched normal inference. The zero-update file matched the E4 opt3 initialization exactly. [Diagnostics](result/E3/redesign/final/E3_redesign_final_diagnostics.zip) · [All gates](result/E3/redesign/final/all10/E3_redesign_final_all10_analysis.zip) · [Half, ten epochs](result/E3/redesign/final/half10/E3_redesign_final_half10_analysis.zip) · [Half, twenty epochs](result/E3/redesign/final/half20/E3_redesign_final_half20_analysis.zip)
+
+- For opt3, matched all 225 ZIP entries across 12 archives to their extracted files (E2 57, E4 93, E7 75). Recomputed macro accuracy, scene and device scores and log loss for 51 prediction files on the same ordered clips. Checked the 27 FP16 exports, frozen model entries against opt2, 390 epoch records, LR endpoints, timing and complexity. Verified E2’s tied stem signs, E4’s disabled gates, E7’s rounded mixer coefficients and all nine direct-mean bypasses. E2 and E4 zero-update files matched one another byte for byte. Their predicted labels matched E0 on all 29,680 clips, with a small log-loss difference in unrounded probabilities. [E2 diagnostics](result/E2/opt3/E2_opt3_diagnostics.zip) · [E4 diagnostics](result/E4/opt3/E4_opt3_diagnostics.zip) · [E7 diagnostics](result/E7/opt3/E7_opt3_diagnostics.zip)
 
 - For E8 opt2, matched all 57 files in four ZIPs to their extracted copies. Verified 150 epochs, learning-rate schedules, complexity and timing. All nine exports preserved the long-window slice and the other 94 state entries from E7’s standalone model. Checked the three E2–E8 recipe pairs for matching settings and recomputed overall, scene and device metrics for the 29,680 clips at 146 recording locations. The E8 zero-update and E7 direct-mean prediction files were identical. [Diagnostics](result/E8/opt2/E8_opt2_diagnostics.zip) · [Tiny-lr](result/E8/opt2/tiny-lr/E8_opt2_tiny-lr_analysis.zip) · [Micro10](result/E8/opt2/micro10/E8_opt2_micro10_analysis.zip) · [No MixStyle](result/E8/opt2/micro-no-mixstyle/E8_opt2_micro-no-mixstyle_analysis.zip)
 

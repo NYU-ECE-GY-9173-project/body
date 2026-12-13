@@ -1,6 +1,6 @@
 # E4 redesign checklist
 
-[Experiment plan](plan.md#e4-redesign-with-zero-initialized-residual-gates) · [Full redesign notebook](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [Opt1 notebook](backup/E4_three_windows_and_hierarchy_opt1.ipynb) · [Opt2 notebook](E4_three_windows_and_hierarchy_opt2.ipynb) · [Paired results](result_analysis.md#e4-redesign-results)
+[Experiment plan](plan.md#e4-redesign-with-zero-initialized-residual-gates) · [Full redesign notebook](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [Opt1 notebook](backup/E4_three_windows_and_hierarchy_opt1.ipynb) · [Opt2 notebook](backup/E4_three_windows_and_hierarchy_opt2.ipynb) · [Opt3 notebook](backup/E4_three_windows_and_hierarchy_opt3.ipynb) · [Opt4 notebook](E4_three_windows_and_hierarchy_opt4.ipynb) · [Paired results](result_analysis.md#e4-redesign-results)
 
 ## Architecture
 

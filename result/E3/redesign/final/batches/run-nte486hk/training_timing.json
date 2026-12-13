@@ -1,0 +1,173 @@
+{
+  "mode": "final",
+  "max_concurrent_recipes": 1,
+  "fresh": true,
+  "training_wall_seconds": 567.9704821009946,
+  "feature_cache_build_seconds": 0.0,
+  "gpu_memory": {
+    "capacity_bytes": 47719186432,
+    "used_at_start_bytes": 579010560,
+    "sampled_peak_used_bytes": 2193817600,
+    "sample_interval_seconds": 1
+  },
+  "comparison": {
+    "recipe_order": [
+      "all10",
+      "half10",
+      "half20"
+    ],
+    "recipe_settings": {
+      "all10": {
+        "batch_size": 128,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "epochs": 10,
+        "gate_mode": "all"
+      },
+      "half10": {
+        "batch_size": 128,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "epochs": 10,
+        "gate_mode": "half_only"
+      },
+      "half20": {
+        "batch_size": 128,
+        "peak_lr": 3e-05,
+        "end_lr": 3e-06,
+        "weight_decay": 0.0001,
+        "frequency_mask_max": 48,
+        "freq_mixstyle_probability": 0.4,
+        "freq_mixstyle_alpha": 0.3,
+        "epochs": 20,
+        "gate_mode": "half_only"
+      }
+    },
+    "seeds": [
+      17,
+      29,
+      43
+    ],
+    "checkpoint_sha256": "df76e3650149d510e864839a6f22a1e5cc2d389709d7493d5cef0ac391c3eb18",
+    "model": {
+      "variant_version": 2,
+      "experiment": "E3",
+      "variant": "redesign",
+      "ntu": {
+        "n_classes": 10,
+        "in_channels": 1,
+        "base_channels": 24,
+        "channels_multiplier": 1.5,
+        "expansion_rate": 2,
+        "divisor": 5
+      },
+      "input_channels": 1,
+      "replacement_convt_pairs": [
+        [
+          "codw2d_1L1",
+          "codw2d_1R1"
+        ],
+        [
+          "codw2d_2_1L",
+          "codw2d_2_1R"
+        ],
+        [
+          "codw2d_2_2L",
+          "codw2d_2_2R"
+        ]
+      ],
+      "kernel_taps_per_block": [
+        3,
+        5,
+        5
+      ],
+      "fusion": "original_plus_three_signed_residuals",
+      "residual_paths": [
+        "avg2",
+        "avg4",
+        "max3"
+      ],
+      "initial_residual_gates": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readout": "GRU-64 and frequency mean"
+    },
+    "frontend": {
+      "sample_rate": 44100,
+      "window_lengths": [
+        8192
+      ],
+      "fft": 8192,
+      "hop": 1364,
+      "mel_bands": 256,
+      "epsilon": 1e-05,
+      "hann_energy_scaling": false
+    },
+    "fine_tuning_by_recipe": {
+      "all10": {
+        "scope": "all_gates_only",
+        "trainable_parameters": 9,
+        "batch_norm_running_stats": "frozen",
+        "gate_mode": "all",
+        "groups": {
+          "gates": {
+            "parameters": 9,
+            "lr_scale": 1.0,
+            "peak_lr": 3e-05,
+            "end_lr": 3e-06
+          }
+        }
+      },
+      "half10": {
+        "scope": "half_gates_only",
+        "trainable_parameters": 3,
+        "batch_norm_running_stats": "frozen",
+        "gate_mode": "half_only",
+        "groups": {
+          "gates": {
+            "parameters": 3,
+            "lr_scale": 1.0,
+            "peak_lr": 3e-05,
+            "end_lr": 3e-06
+          }
+        }
+      },
+      "half20": {
+        "scope": "half_gates_only",
+        "trainable_parameters": 3,
+        "batch_norm_running_stats": "frozen",
+        "gate_mode": "half_only",
+        "groups": {
+          "gates": {
+            "parameters": 3,
+            "lr_scale": 1.0,
+            "peak_lr": 3e-05,
+            "end_lr": 3e-06
+          }
+        }
+      }
+    },
+    "training_filenames_sha256": "6b1b797ca5853b98aaefab8aa471445b5329fb8704366e1dc61e5462b7f6b58c",
+    "training_precision": "bf16_amp",
+    "gpu": "NVIDIA L40S",
+    "gpu_capacity_bytes": 47719186432,
+    "pytorch": "2.7.1+cu118",
+    "cuda": "11.8",
+    "allocated_cpus": 4,
+    "max_loader_workers_per_recipe": 3
+  },
+  "batch_dir": "final/batches/run-nte486hk",
+  "zero_update_seconds_this_attempt": 64.28658734299825,
+  "diagnostics_after_scoring_seconds_this_attempt": 190.15084237599513,
+  "train_and_score_wall_seconds": 1396.106685812003
+}
