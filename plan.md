@@ -4,7 +4,11 @@ Start from SNTL-NTU’s `task1_1.ckpt`, the shared CNN–GRU from its highest-sc
 
 ## Results at a glance
 
-**[E3 redesign](#e3-redesign-scores).** Training three half-resolution gates for ten epochs scored **60.270%**. All three single-window recipes outscored their matched E4 opt3 runs. [Opt4](#opt4-recipes) now tests the input and hierarchy separately and together with tied opposite-sign kernels.
+**[Final opt5 results](#opt5-scores).** E4 `contrast-soft-mix20` had the highest mean development-test accuracy at **60.398%**. It led E0 by **0.037 percentage points (pp)** and the previous leader, E2 opt4, by **0.008 pp**. Both paired 95% intervals include zero. E2 opt4 remains the lower-cost choice among the modified models near 60.4%.
+
+**[Opt4 results](#opt4-scores).** E2 `contrast-low10` led at **60.390%**. Its gain over the released E0 checkpoint was **+0.029 percentage points** using unrounded scores. The paired 95% interval included zero.
+
+**[E3 redesign](#e3-redesign-scores).** Training three half-resolution gates for ten epochs originally scored **60.270%**. All three single-window recipes outscored their matched E4 opt3 runs.
 
 **[Opt3 results](#opt3-scores).** E2 `contrast10` was the highest-scoring fine-tuned model at **60.303%**, 0.057 percentage points (pp) below E0. E4 `both10` reached **60.080%** and E7 `device-balanced` reached **60.111%**. E0 remained first overall at **60.360%**. [Detailed comparisons](result_analysis.md#opt3-results)
 
@@ -27,6 +31,34 @@ Development-test scores for the original 20-epoch E1–E8 runs are means over se
 | E8 | 59.51 | 55.58 | 85,104 | 11.53 | 1.775 |
 
 ![Development-test macro accuracy for the matched E0–E8 experiments.](figures/development_test_accuracy.png)
+
+### Opt5 scores
+
+Each row shows the normal FP16 recipe with the highest mean across seeds 17, 29 and 43 for that experiment. Deltas use unrounded scores. All runs started from NTU’s checkpoint. E0 scored 60.360% overall and 57.010% on unseen devices.
+
+| Model | Best opt5 recipe | Macro (%) | Δ vs opt4 best (pp) | Δ vs E0 (pp) | Unseen (%) | Log loss ↓ | L40S ms/clip |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt5/recipe_comparison.csv) | `contrast-low5` | 60.381 | −0.009 | +0.020 | 57.077 | 1.11361 | 1.433 |
+| [E3](result/E3/opt5/recipe_comparison.csv) | `half-soft10` | 60.361 | −0.002 | +0.001 | 57.044 | 1.11466 | 1.962 |
+| [E4](result/E4/opt5/recipe_comparison.csv) | `contrast-soft-mix20` | **60.398** | +0.058 | +0.037 | 57.263 | 1.11279 | 2.177 |
+
+![Opt5 changes in overall and unseen-device macro accuracy versus E0 with paired 95% recording-location intervals.](figures/opt5-paired-accuracy.svg)
+
+All 27 exports passed the size and MAC limits. The three batches took **61.54 minutes** on one L40S, including evaluation and diagnostics. [Nine recipes and paired comparisons](result_analysis.md#opt5-results) · [Training settings](#opt5-recipes)
+
+### Opt4 scores
+
+Best normal FP16 export by mean development-test macro accuracy across seeds 17, 29 and 43. E0 scored 60.360%. Deltas use unrounded scores. E3’s reference is the original redesign. E2 and E4 use their opt3 bests.
+
+| Model | Best recipe | Macro (%) | Δ vs previous best (pp) | Δ vs E0 (pp) | Unseen (%) | Log loss ↓ | L40S ms/clip |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [E2](result/E2/opt4/recipe_comparison.csv) | `contrast-low10` | **60.390** | +0.086 | +0.029 | 57.131 | 1.11298 | 1.465 |
+| [E3](result/E3/opt4/recipe_comparison.csv) | `half-low10` | 60.364 | +0.094 | +0.003 | 57.061 | 1.11552 | 1.974 |
+| [E4](result/E4/opt4/recipe_comparison.csv) | `contrast-all-low10` | 60.339 | +0.259 | −0.021 | 57.131 | 1.11744 | 2.163 |
+
+![Opt4 changes from E0 and each previous best with paired 95% recording-location intervals.](figures/opt4-paired-accuracy.svg)
+
+All 27 exports met both limits. The three batches took 60.61 minutes on one L40S, including training, scoring and diagnostics. [All nine recipes, uncertainty and ablations](result_analysis.md#opt4-results) · [Opt4 settings](#opt4-recipes)
 
 ### Opt3 scores
 
@@ -476,16 +508,17 @@ Choose by held-out macro accuracy and log loss. Lock one scaling choice for E2, 
 
 ### Training recipe batches for E1–E8
 
-For the active [E2](E2_three_window_input_opt4.ipynb), [E3](E3_convt_hierarchy_opt4.ipynb) and [E4](E4_three_windows_and_hierarchy_opt4.ipynb) notebooks, use [opt4](#opt4-recipes). Search for `# TOD: CHOOSING` in Section 1 to change the mode before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E3 redesign](backup/E3_convt_hierarchy_redesign.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](backup/E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb)
+For the active [E2](E2_three_window_input_opt5.ipynb), [E3](E3_convt_hierarchy_opt5.ipynb) and [E4](E4_three_windows_and_hierarchy_opt5.ipynb) notebooks, use [opt5](#opt5-recipes). Search for `# TOD: CHOOSING` in Section 1 to change the mode before running all cells. Each seed starts from `task1_1.ckpt` with the experiment’s preset model, frontend and initialization. The recipes share cached unaugmented mel power within a training split. [E1 recipes](E1_finetune_NTU_recipe.ipynb) · [E2 full tuning](backup/E2_three_window_input_recipe.ipynb) · [E2 partFT](backup/E2_three_window_input_partFT.ipynb) · [E3 redesign](backup/E3_convt_hierarchy_redesign.ipynb) · [E3 full tuning](backup/E3_convt_hierarchy_recipe.ipynb) · [E3 partFT](backup/E3_convt_hierarchy_partFT.ipynb) · [E4 redesign](backup/E4_three_windows_and_hierarchy_redesign.ipynb) · [E4 full tuning](backup/E4_three_windows_and_hierarchy_recipe_fullFT.ipynb) · [E4 partFT](backup/E4_three_windows_and_hierarchy_partFT.ipynb) · [E5 recipes](E5_hierarchy_mean_only_recipe.ipynb) · [E6 recipes](E6_hierarchy_gru32_recipe.ipynb) · [E7 full tuning](backup/E7_frequency_hierarchy_recipe.ipynb) · [E7 partFT](backup/E7_frequency_hierarchy_partFT.ipynb) · [E8 full tuning](backup/E8_three_windows_mean_only_recipe.ipynb) · [E8 partFT](backup/E8_three_windows_mean_only_partFT.ipynb)
 
 ```python
 # Active E2, E3 and E4 notebooks. Choose "pilot" for the training-location holdout.
-RECIPE_MODE = "opt4"  # TOD: CHOOSING
-SELECTED_RECIPES = tuple(OPT4_RECIPES)
+RECIPE_MODE = "opt5"  # TOD: CHOOSING
+SELECTED_RECIPES = tuple(OPT5_RECIPES)
 ```
 
 | Mode | Training and scoring | Seeds |
 |---|---|---|
+| `"opt5"` | Default in the active E2, E3 and E4 notebooks. Evaluate the initial checkpoint, train three new recipes sequentially, then score and diagnose the nine FP16 exports. | 17, 29 and 43 by default |
 | `"opt4"` | Default in E2, E3 and E4 opt4 notebooks. Score the zero-update control, train the three selected opt4 recipes sequentially, then benchmark FP16 exports and run the diagnostics. | 17, 29 and 43 by default |
 | `"opt3"` | Default in E2, E4 and E7 opt3 notebooks. Score initial controls, run just the three opt3 recipes for each model and compare exported predictions. | 17, 29 and 43 by default |
 | `"opt2"` | Default in the E2, E4, E7 and E8 opt2 notebooks. Score initializations and run three recipes sequentially. E4 checks its residual gates and E7 benchmarks the standalone direct mean. | 17, 29 and 43 by default |
@@ -509,9 +542,37 @@ All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epo
 
 **Resume.** Rerun with the same variant, mode, recipe parameters, seed list, and label. The scratch `checkpoints/` tree mirrors the result folders. In notebooks that offer `USE_LEGACY_RESULT_PATHS`, set it to `True` to resume a previous unlabeled `single` or `final` run saved directly under the experiment or variant root. For a new run with an archived full-model E2 or E4 notebook, set `FINAL_TRIAL_LABEL` to use a dedicated trial folder.
 
+#### Opt5 recipes
+
+**Final comparison.** The [completed opt5 runs](#opt5-scores) kept each model’s architecture, input, splits, optimizer and seeds fixed. Test whether smaller updates preserve the NTU checkpoint’s performance and whether applying Freq-MixStyle less often helps. The [opt4 results](result_analysis.md#opt4-results) motivate three controlled tests per model. Every fit starts independently from `task1_1.ckpt`. Earlier scores serve as comparisons only.
+
+| Model | Recipe | Epochs | Stem peak LR | Gate peak LR | MixStyle probability | Comparison |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| E2 | `contrast-small10` | 10 | 5e-6 | — | 0.4 | Halve the rate from opt4 `contrast-low10` |
+| E2 | `contrast-low5` | 5 | 1e-5 | — | 0.4 | Halve the duration from the same reference |
+| E2 | `contrast-mix20` | 10 | 1e-5 | — | 0.2 | Halve only the augmentation probability |
+| E3 | `half-soft10` | 10 | — | 2.5e-6 | 0.4 | Quarter the opt4 `half-low10` gate rate |
+| E3 | `half-small10` | 10 | — | 5e-6 | 0.4 | Halve the opt4 gate rate |
+| E3 | `half-mix20` | 10 | — | 2.5e-6 | 0.2 | Compare with `half-soft10` |
+| E4 | `contrast-soft10` | 10 | 1e-5 | 2.5e-6 | 0.4 | Reduce only the gate rate from opt4 `contrast-half-low10` |
+| E4 | `contrast-small-soft10` | 10 | 5e-6 | 2.5e-6 | 0.4 | Halve only the stem rate from `contrast-soft10` |
+| E4 | `contrast-soft-mix20` | 10 | 1e-5 | 2.5e-6 | 0.2 | Halve only the augmentation probability from `contrast-soft10` |
+
+**Shared training.** E2 learns 63 independent weights for the signed short-minus-medium input. E3 learns the three half-resolution gates. E4 learns both groups, 66 scalars in total. All other weights and BatchNorm statistics stay frozen. E3 and E4 keep quarter-resolution and peak gates at zero. Use AdamW, batch size 128, weight decay 1e-4, one warm-up epoch, cosine decay to 10% of each peak, frequency mask setting 48, Freq-MixStyle alpha 0.3 and training dropout. `mix20` denotes 20% probability. The inference graphs and budgets match opt4.
+
+| E4 normal export | Matched input control | Matched structure control |
+| --- | --- | --- |
+| `contrast-soft10` | E2 opt4 `contrast-low10` | E3 opt5 `half-soft10` |
+| `contrast-small-soft10` | E2 opt5 `contrast-small10` | E3 opt5 `half-soft10` |
+| `contrast-soft-mix20` | E2 opt5 `contrast-mix20` | E3 opt5 `half-mix20` |
+
+**Decision rule.** Report all three seeds and use the mean normal FP16 macro accuracy as the primary score. Compare each recipe with E0 and its experiment’s opt4 best. Check unseen accuracy, log loss, latency and paired 95% recording-location intervals. Use the matched rows to estimate `E4 − E3 − E2 + E0`. Keep `gates_off`, `stem_off` and `half_only` as diagnostics. A gain of a few hundredths of a point on this repeatedly used development-test split remains exploratory.
+
+**Run and collect.** Use `opt5` and **Run All** once per notebook. Each saves its results under `result/<experiment>/opt5/` and scratch resume files under `checkpoints/<experiment>/opt5/`. The normal recipe scores plus diagnostics give 10, 28 and 37 comparison rows for E2, E3 and E4 respectively. Measured Section 6 times were 15.68, 21.87 and 23.99 minutes respectively on an L40S with cached features. These exclude setup and queueing. [Transfer instructions](README.md#results-to-share-for-analysis)
+
 #### Opt4 recipes
 
-[E2 input only](E2_three_window_input_opt4.ipynb), [E3 hierarchy only](E3_convt_hierarchy_opt4.ipynb) and [E4 combined](E4_three_windows_and_hierarchy_opt4.ipynb) each run independently from `task1_1.ckpt`. These are planned runs. The uploaded redesign results belong to the earlier [E3 batch](#e3-redesign-scores). E3 goes directly from redesign to opt4. E7 remains at opt3.
+[E2 input only](backup/E2_three_window_input_opt4.ipynb), [E3 hierarchy only](backup/E3_convt_hierarchy_opt4.ipynb) and [E4 combined](backup/E4_three_windows_and_hierarchy_opt4.ipynb) each run independently from `task1_1.ckpt`. These runs are [complete](#opt4-scores). E3 went directly from [redesign](#e3-redesign-scores) to opt4. E7 remains at opt3.
 
 | Model | Recipe | Epochs | Peak → final LR | Trainable scalars | Test |
 | --- | --- | ---: | --- | ---: | --- |
@@ -539,7 +600,7 @@ All five recipes use AdamW, weight decay `1e-4`, batch size 128, one warm-up epo
 | `contrast-half-low10` | opt4 `contrast-low10` | opt4 `half-low10` |
 | `contrast-all-low10` | opt4 `contrast-low10` | opt4 `all-low10` |
 
-**Inference and files.** The dense exports keep the previous graphs. Expected storage and MACs per clip are 116,594 bytes and 11,966,748 MACs for E2, 125,672 bytes and 12,903,516 MACs for E3, and 125,924 bytes and 13,967,964 MACs for E4. Profile each export and measure waveform-to-logits latency. Use `result/<experiment>/opt4/` in home and `checkpoints/<experiment>/opt4/` in scratch. Each notebook saves recipe summaries, nine exports, timing, prediction files and a diagnostics ZIP. [Transfer instructions](README.md#results-to-share-for-analysis)
+**Inference and files.** The dense exports keep the previous graphs. Measured storage and MACs per clip were 116,594 bytes and 11,966,748 MACs for E2, 125,672 bytes and 12,903,516 MACs for E3, and 125,924 bytes and 13,967,964 MACs for E4. Profile each export and measure waveform-to-logits latency. Use `result/<experiment>/opt4/` in home and `checkpoints/<experiment>/opt4/` in scratch. Each notebook saves recipe summaries, nine exports, timing, prediction files and a diagnostics ZIP. [Transfer instructions](README.md#results-to-share-for-analysis)
 
 #### Opt3 recipes
 

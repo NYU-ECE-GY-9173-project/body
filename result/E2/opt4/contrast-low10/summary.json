@@ -1,0 +1,76 @@
+{
+  "experiment": "E2",
+  "variant": "opt4",
+  "evaluation_split": "development-test",
+  "pilot": false,
+  "fine_tuning": {
+    "scope": "short_medium_stem",
+    "stem_constraint": "contrast",
+    "trainable_parameters": 63,
+    "batch_norm_running_stats": "frozen"
+  },
+  "reference_experiments": [
+    "E2",
+    "E1"
+  ],
+  "seeds": [
+    17,
+    29,
+    43
+  ],
+  "epochs_per_seed": 10,
+  "seed_macro_accuracy": {
+    "17": 0.60373998998999,
+    "29": 0.6039761352261352,
+    "43": 0.603976248976249
+  },
+  "training_epoch_seconds_by_seed": {
+    "17": 22.655965893965913,
+    "29": 22.646394139010226,
+    "43": 22.74480135203339
+  },
+  "benchmark_gpu_by_seed": {
+    "17": "NVIDIA L40S",
+    "29": "NVIDIA L40S",
+    "43": "NVIDIA L40S"
+  },
+  "cache_build_seconds_this_run": 0.0,
+  "recipe": "contrast-low10",
+  "recipe_mode": "opt4",
+  "analysis_archive": "E2_opt4_contrast-low10_analysis.zip",
+  "recipe_settings": {
+    "epochs": 10,
+    "batch_size": 128,
+    "peak_lr": 1e-05,
+    "end_lr": 1e-06,
+    "weight_decay": 0.0001,
+    "frequency_mask_max": 48,
+    "freq_mixstyle_probability": 0.4,
+    "freq_mixstyle_alpha": 0.3,
+    "stem_constraint": "contrast"
+  },
+  "overall_macro_accuracy": {
+    "mean": 0.6038974580641248,
+    "sample_std": 0.0001363713643458623
+  },
+  "overall_log_loss": {
+    "mean": 1.1129771724553104,
+    "sample_std": 5.8019339588656506e-05
+  },
+  "known_devices_macro_accuracy": {
+    "mean": 0.6202123604915483,
+    "sample_std": 2.9381407768302064e-05
+  },
+  "known_devices_log_loss": {
+    "mean": 1.0651623643330599,
+    "sample_std": 3.874762157372552e-05
+  },
+  "unseen_devices_macro_accuracy": {
+    "mean": 0.5713131313131313,
+    "sample_std": 0.0003499092540543209
+  },
+  "unseen_devices_log_loss": {
+    "mean": 1.2085101931278466,
+    "sample_std": 0.00015617865881658338
+  }
+}
